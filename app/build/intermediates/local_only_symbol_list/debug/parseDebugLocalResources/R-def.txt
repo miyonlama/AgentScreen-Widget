@@ -1,8 +1,0 @@
-R_DEF: Internal format may change without notice
-local
-id image
-id message
-layout widget_busy
-layout widget_error
-layout widget_image
-xml widget_info
