@@ -52,9 +52,7 @@ class AgentWidgetProvider : AppWidgetProvider() {
             }
             AgentActions.ACTION_DUMP -> {
                 val error = lastErrorText
-                if (error == null) {
-                    WidgetConfig.lastError(context).delete()
-                } else {
+                if (error != null) {
                     WidgetConfig.lastError(context).writeText(error, Charsets.UTF_8)
                 }
             }
@@ -111,8 +109,8 @@ class AgentWidgetProvider : AppWidgetProvider() {
     ): Pair<Int, Int> {
         val options: Bundle = manager.getAppWidgetOptions(id)
         val density = context.resources.displayMetrics.density
-        val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250)
-        val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250)
+        val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
+        val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250)
         return (widthDp * density).toInt().coerceAtLeast(1) to
             (heightDp * density).toInt().coerceAtLeast(1)
     }
@@ -124,6 +122,7 @@ class AgentWidgetProvider : AppWidgetProvider() {
         message: String
     ) {
         lastErrorText = message
+        WidgetConfig.lastError(context).writeText(message, Charsets.UTF_8)
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_error)
             views.setTextViewText(R.id.message, message)

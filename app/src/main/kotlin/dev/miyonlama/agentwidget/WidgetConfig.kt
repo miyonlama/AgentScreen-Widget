@@ -5,7 +5,7 @@ import java.io.File
 
 object WidgetConfig {
 
-    fun filesDir(context: Context): File = context.getExternalFilesDir(null)!!
+    fun filesDir(context: Context): File = context.getExternalFilesDir(null) ?: context.filesDir
 
     fun layoutDir(filesDir: File): File = File(filesDir, "layout")
 
@@ -25,15 +25,27 @@ object WidgetConfig {
 
     fun readData(context: Context): String = readData(filesDir(context))
 
-    fun writeData(context: Context, json: String) {
-        val dir = layoutDir(context)
+    fun writeData(context: Context, json: String) = writeData(filesDir(context), json)
+
+    fun writeData(filesDir: File, json: String) {
+        val dir = layoutDir(filesDir)
         dir.mkdirs()
-        File(dir, "data.json").writeText(json, Charsets.UTF_8)
+        val target = File(dir, "data.json")
+        val tmp = File(dir, "data.json.tmp")
+        tmp.writeText(json, Charsets.UTF_8)
+        if (!tmp.renameTo(target)) {
+            target.writeText(json, Charsets.UTF_8)
+            tmp.delete()
+        }
     }
 
-    fun lastPng(context: Context): File = File(filesDir(context), "last-render.png")
+    fun lastPng(filesDir: File): File = File(filesDir, "last-render.png")
 
-    fun lastError(context: Context): File = File(filesDir(context), "last-error.txt")
+    fun lastPng(context: Context): File = lastPng(filesDir(context))
+
+    fun lastError(filesDir: File): File = File(filesDir, "last-error.txt")
+
+    fun lastError(context: Context): File = lastError(filesDir(context))
 
     fun defaultHtml(): String = """<!doctype html>
 <html><head><meta charset="utf-8"><style>
