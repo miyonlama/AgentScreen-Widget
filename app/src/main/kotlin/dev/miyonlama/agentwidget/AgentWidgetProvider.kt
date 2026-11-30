@@ -117,8 +117,7 @@ class AgentWidgetProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
         val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250)
-        return (widthDp * density).toInt().coerceAtLeast(1) to
-            (heightDp * density).toInt().coerceAtLeast(1)
+        return WidgetSizing.size(widthDp, heightDp, density)
     }
 
     private fun fail(
