@@ -1,0 +1,52 @@
+package dev.gonodono.webwidgets.shooter
+
+import android.content.Context
+import android.graphics.PixelFormat
+import android.provider.Settings
+import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+import android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+import android.widget.FrameLayout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal class OverlayWebShooter
+private constructor(override val mainContext: Context) :
+    AbstractWebShooter(mainContext) {
+
+    companion object {
+
+        fun canDraw(context: Context): Boolean =
+            Settings.canDrawOverlays(context)
+
+        suspend fun create(context: Context): OverlayWebShooter {
+            check(canDraw(context)) { "Missing SYSTEM_ALERT_WINDOW permission" }
+            return withContext(Dispatchers.Main) { OverlayWebShooter(context) }
+        }
+    }
+
+    private val frameLayout = FrameLayout(mainContext)
+
+    init {
+        frameLayout.addView(webView)
+        mainContext.windowManager.addView(frameLayout, OverlayWindowParams)
+    }
+
+    override fun close() {
+        frameLayout.post { mainContext.windowManager.removeView(frameLayout) }
+    }
+}
+
+// NB: Use TYPE_SYSTEM_OVERLAY for API levels < 26.
+private val OverlayWindowParams: WindowManager.LayoutParams =
+    WindowManager.LayoutParams(
+        /* w = */ 0,
+        /* h = */ 0,
+        /* _type = */ TYPE_APPLICATION_OVERLAY,
+        /* _flags = */ FLAG_NOT_FOCUSABLE or FLAG_NOT_TOUCHABLE,
+        /* _format = */ PixelFormat.OPAQUE
+    )
+
+private inline val Context.windowManager: WindowManager
+    get() = this.getSystemService(WindowManager::class.java)

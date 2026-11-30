@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "dev.miyonlama.agentwidget.app-debug-14:/layout_widget_image.xml.flat",
+        "source": "dev.miyonlama.agentwidget.app-main-16:/layout/widget_image.xml"
+    },
+    {
+        "merged": "dev.miyonlama.agentwidget.app-debug-14:/xml_widget_info.xml.flat",
+        "source": "dev.miyonlama.agentwidget.app-main-16:/xml/widget_info.xml"
+    },
+    {
+        "merged": "dev.miyonlama.agentwidget.app-debug-14:/layout_widget_error.xml.flat",
+        "source": "dev.miyonlama.agentwidget.app-main-16:/layout/widget_error.xml"
+    },
+    {
+        "merged": "dev.miyonlama.agentwidget.app-debug-14:/layout_widget_busy.xml.flat",
+        "source": "dev.miyonlama.agentwidget.app-main-16:/layout/widget_busy.xml"
+    }
+]
