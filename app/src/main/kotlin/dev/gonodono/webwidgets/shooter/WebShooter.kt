@@ -3,6 +3,7 @@ package dev.gonodono.webwidgets.shooter
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.view.Choreographer
 import android.view.View.MeasureSpec.EXACTLY
 import android.view.View.MeasureSpec.makeMeasureSpec
@@ -107,7 +108,7 @@ internal abstract class AbstractWebShooter(context: Context) : WebShooter {
 
             currentCoroutineContext().ensureActive()
 
-            val bitmap = createBitmap(width, imageHeight)
+            val bitmap = createBitmap(width, imageHeight, Bitmap.Config.ARGB_8888)
             bitmap.applyCanvas { withScale(scale, scale) { view.draw(this) } }
 
             val overflows = scaledContentHeight > maxHeight
@@ -119,6 +120,7 @@ internal class WebShooterWebView(context: Context) : WebView(context) {
 
     init {
         visibility = GONE
+        setBackgroundColor(Color.TRANSPARENT)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
     }

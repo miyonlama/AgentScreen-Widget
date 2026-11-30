@@ -2,6 +2,8 @@ package dev.gonodono.webwidgets.shooter
 
 import android.app.Presentation
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
 import android.hardware.display.VirtualDisplay
@@ -41,6 +43,7 @@ private constructor(
 
     init {
         presentation.setContentView(webView)
+        presentation.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         presentation.show()
     }
 
