@@ -23,6 +23,7 @@ class AgentWidgetProvider : AppWidgetProvider() {
                 val merged = AgentData.merge(WidgetConfig.readData(context), key, value)
                 WidgetConfig.writeData(context, merged)
                 refresh(context)
+                AgentSync.notify(context)
             }
             AgentActions.ACTION_REFRESH -> refresh(context)
             AgentActions.ACTION_RENDER_TEST -> {
@@ -39,10 +40,12 @@ class AgentWidgetProvider : AppWidgetProvider() {
                                 }
                                 lastErrorText = null
                                 WidgetConfig.lastError(context).delete()
+                                AgentSync.notify(context)
                             }
                             is RenderOutcome.Failure -> {
                                 lastErrorText = outcome.message
                                 WidgetConfig.lastError(context).writeText(outcome.message, Charsets.UTF_8)
+                                AgentSync.notify(context)
                             }
                         }
                     } finally {
@@ -77,12 +80,14 @@ class AgentWidgetProvider : AppWidgetProvider() {
                 }
                 if (outcome == null) {
                     fail(context, manager, ids, "Render timed out")
+                    AgentSync.notify(context)
                     return@launch
                 }
                 val failures = outcome.filter { it.second is RenderOutcome.Failure }
                 if (failures.isNotEmpty()) {
                     val message = (failures.first().second as RenderOutcome.Failure).message
                     fail(context, manager, ids, message)
+                    AgentSync.notify(context)
                 } else {
                     outcome.forEach { (id, result) ->
                         val bitmap = (result as RenderOutcome.Success).bitmap
@@ -95,6 +100,7 @@ class AgentWidgetProvider : AppWidgetProvider() {
                     }
                     lastErrorText = null
                     WidgetConfig.lastError(context).delete()
+                    AgentSync.notify(context)
                 }
             } finally {
                 pending.finish()
