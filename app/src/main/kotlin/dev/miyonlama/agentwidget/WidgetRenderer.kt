@@ -38,12 +38,12 @@ class WidgetRenderer(private val context: Context) {
     ): RenderOutcome = try {
         createWebShooter(context).use { shooter ->
             val shot = shooter.shoot(
-                url = HtmlDataUrl.encode(html),
+                url = HtmlDataUrl.encode(withData(html, dataJson)),
                 width = width,
                 maxHeight = height,
                 layoutWidth = width,
                 delayStrategy = DelayStrategy.Time(150.milliseconds),
-                injectJs = AgentData.script(dataJson)
+                injectJs = null
             )
             when (shot) {
                 is WebShot.Complete ->
@@ -87,5 +87,14 @@ class WidgetRenderer(private val context: Context) {
             }
         }
         return true
+    }
+
+    private fun withData(html: String, dataJson: String): String {
+        val tag = "<script>" + AgentData.script(dataJson) + "</script>"
+        return if (html.contains("<head>", ignoreCase = true)) {
+            html.replace("<head>", "<head>" + tag, ignoreCase = true)
+        } else {
+            tag + html
+        }
     }
 }

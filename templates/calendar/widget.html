@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#0b0b0d;color:#e8e8ea;font-family:sans-serif}
+body{position:relative;width:100%;height:160px;overflow:hidden}
+.top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;font-size:22px}
+.grid{position:absolute;left:18px;right:18px;top:62px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;background:#3a3a42}
+.dot.on{background:#e8e8ea}
+</style></head><body>
+<div class="top"><span id="month">Month</span><span id="pct">0%</span></div>
+<div class="grid" id="grid"></div>
+<script>
+var d=window.agentData||{}; document.getElementById('month').textContent=d.month||'Month'; document.getElementById('pct').textContent=(d.pct||0)+'%';
+var g=document.getElementById('grid'); for(var i=0;i<35;i++){var x=document.createElement('div');x.className='dot'+(i<(d.days||0)?' on':'');g.appendChild(x);}
+</script></body></html>

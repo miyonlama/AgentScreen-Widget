@@ -119,6 +119,8 @@ internal class WebShooterWebView(context: Context) : WebView(context) {
 
     init {
         visibility = GONE
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
     }
 
     private var _invalidations: MutableSharedFlow<Unit>? = null
