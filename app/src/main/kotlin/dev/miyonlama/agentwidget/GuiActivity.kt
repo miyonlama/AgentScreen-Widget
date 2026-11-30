@@ -75,6 +75,7 @@ class GuiActivity : ComponentActivity() {
             registerReceiver(agentReceiver, filter)
         }
         registered = true
+        agentVersion.intValue++
     }
 
     override fun onPause() {
@@ -124,15 +125,14 @@ class GuiActivity : ComponentActivity() {
                         preview = outcome.bitmap.asImageBitmap()
                         previewError = null
                     }
-                    is RenderOutcome.Failure -> previewError = outcome.message
+                    is RenderOutcome.Failure -> {
+                        preview = null
+                        previewError = outcome.message
+                    }
                 }
             }
         }
 
-        LaunchedEffect(Unit) {
-            reload()
-            renderPreview()
-        }
         LaunchedEffect(agentVersion.intValue) {
             if (agentVersion.intValue > 0) {
                 reload()
