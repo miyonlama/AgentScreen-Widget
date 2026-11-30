@@ -45,8 +45,9 @@ A widget render is a transparent canvas. The three bundled templates draw
 their own rounded background as a `.bg` shape with `position:absolute;inset:0`.
 Text and spacing use `clamp()` with `vw`/`vh`, so the layout recomposes at
 each frame size instead of scaling one fixed bitmap. Renders follow the size
-Nova reports; `RENDER_TEST` stays at 720x360 as a fixed ADB check. The
-wide preview fills a 2:1 canvas; narrow home frames size from their content.
+Nova reports; `RENDER_TEST` stays at 720x360 as a fixed ADB check. Widget
+height never drops below one quarter of the width; content taller than the
+frame is clipped.
 
 Custom templates must use the same model: a transparent `html,body` root, a
 viewport meta tag, a background shape, and relative sizing. Keep one

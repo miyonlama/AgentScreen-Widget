@@ -99,16 +99,14 @@ internal abstract class AbstractWebShooter(context: Context) : WebShooter {
             val scale = width.toFloat() / layoutWidth
 
             val maxViewHeight = (maxHeight / scale).roundToInt()
-            val viewHeight = contentHeight.coerceAtMost(maxViewHeight)
-            view.measureAndLayout(layoutWidth, viewHeight)
+            view.measureAndLayout(layoutWidth, maxViewHeight)
             view.awaitVisualStateCallback()
 
             val scaledContentHeight = (contentHeight * scale).roundToInt()
-            val imageHeight = scaledContentHeight.coerceAtMost(maxHeight)
 
             currentCoroutineContext().ensureActive()
 
-            val bitmap = createBitmap(width, imageHeight, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(width, maxHeight, Bitmap.Config.ARGB_8888)
             bitmap.applyCanvas { withScale(scale, scale) { view.draw(this) } }
 
             val overflows = scaledContentHeight > maxHeight

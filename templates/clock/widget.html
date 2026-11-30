@@ -5,7 +5,6 @@ html,body{margin:0;height:100%;background:transparent;color:#e8e8ea;font-family:
 .card{position:relative;height:100%;padding:clamp(8px,3.3vw,24px);display:flex;flex-direction:column;justify-content:space-between}
 .big{font-size:clamp(26px,min(13vw,26vh),96px);font-weight:800;line-height:.9;letter-spacing:-.04em}
 .label{font-size:clamp(10px,min(3.1vw,6vh),22px);color:#9a9aa2}
-@media (min-width:300px){.card{min-height:50vw}}
 </style></head><body><div class="bg"></div><div class="card"><div class="label" id="date">—</div><div class="big" id="time">00:00</div><div class="label" id="city">Agent Widget</div></div><script>
 var d=window.agentData||{}; document.getElementById('time').textContent=d.time||'00:00'; document.getElementById('date').textContent=d.date||'Today'; document.getElementById('city').textContent=d.city||'Agent Widget';
 </script></body></html>
