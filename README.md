@@ -1,7 +1,7 @@
 # Agent Widget
 
-An Android home-screen widget whose layout an agent can replace over ADB, without
-a visual editor.
+An Android home-screen widget that a human edits in the app and an agent controls
+over ADB. Both paths write the same files.
 
 ## Scope
 
@@ -17,11 +17,27 @@ Built with JDK 17 and Android SDK 37.0:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Open **Agent Widget** once from the launcher. A fresh install is in the stopped
-state and ignores broadcasts; launching it clears that state.
+Open **Agent Widget** from the launcher. A fresh install is in the stopped state
+and ignores broadcasts; launching it clears that state.
 
 Add the widget to the home screen from Nova Launcher > Widgets > Agent Widget.
 This is a one-time manual step.
+
+## App GUI
+
+The app opens three tabs around a live preview:
+
+- **Templates** - Clock, Prayer and Calendar. Tapping one loads its HTML into the
+  editor only. Live `widget.html` changes only when you press **Save** on the Edit
+  tab.
+- **Edit** - raw `widget.html` text. **Save** writes the file atomically and
+  refreshes the widget.
+- **Fields** - key/value rows from `data.json`. Add, edit or remove keys, then
+  **Apply** to write the file and refresh the widget.
+
+**Refresh** reloads both files from disk. An agent `SET` or a pushed HTML file also
+reloads an open editor through a local `STATE_CHANGED` broadcast; no need to leave
+the app. GUI edits and agent writes are last-write-wins and atomic.
 
 ## Agent API
 
