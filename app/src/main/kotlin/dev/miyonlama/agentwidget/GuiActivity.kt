@@ -1,0 +1,285 @@
+package dev.miyonlama.agentwidget
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class GuiActivity : ComponentActivity() {
+
+    private var registered = false
+    private val agentVersion = mutableIntStateOf(0)
+    private val agentReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            agentVersion.intValue++
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                EditorScreen()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (registered) return
+        val filter = IntentFilter(AgentSync.ACTION_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(agentReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(agentReceiver, filter)
+        }
+        registered = true
+    }
+
+    override fun onPause() {
+        if (registered) {
+            unregisterReceiver(agentReceiver)
+            registered = false
+        }
+        super.onPause()
+    }
+
+    private fun refreshWidget() {
+        sendBroadcast(Intent(AgentActions.ACTION_REFRESH).setPackage(packageName))
+    }
+
+    @Composable
+    private fun EditorScreen() {
+        val store = remember {
+            EditorStore(WidgetConfig.filesDir(this@GuiActivity), AndroidTemplateAssets(this@GuiActivity))
+        }
+        var html by remember { mutableStateOf("") }
+        var dataJson by remember { mutableStateOf("{}") }
+        var isDefault by remember { mutableStateOf(false) }
+        var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+        var previewError by remember { mutableStateOf<String?>(null) }
+        var tab by remember { mutableIntStateOf(0) }
+        var confirmTemplate by remember { mutableStateOf<String?>(null) }
+        var newKey by remember { mutableStateOf("") }
+        var newValue by remember { mutableStateOf("") }
+        val scope = rememberCoroutineScope()
+
+        fun reload() {
+            val state = store.load()
+            html = state.html
+            dataJson = state.dataJson
+            isDefault = state.isDefault
+        }
+
+        fun renderPreview() {
+            scope.launch {
+                val sourceHtml = html
+                val sourceData = dataJson
+                val outcome = withContext(Dispatchers.Default) {
+                    WidgetRenderer(this@GuiActivity).render(720, 360, sourceHtml, sourceData)
+                }
+                when (outcome) {
+                    is RenderOutcome.Success -> {
+                        preview = outcome.bitmap.asImageBitmap()
+                        previewError = null
+                    }
+                    is RenderOutcome.Failure -> previewError = outcome.message
+                }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            reload()
+            renderPreview()
+        }
+        LaunchedEffect(agentVersion.intValue) {
+            if (agentVersion.intValue > 0) {
+                reload()
+                renderPreview()
+            }
+        }
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Agent Widget",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(onClick = { reload(); renderPreview() }) { Text("Refresh") }
+            }
+            Spacer(Modifier.height(8.dp))
+            preview?.let {
+                Image(
+                    it,
+                    contentDescription = "Widget preview",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                )
+            } ?: Text(previewError?.let { "Preview error: " + it } ?: "Rendering preview...")
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (isDefault) "Default template" else "Custom layout",
+                style = MaterialTheme.typography.labelMedium
+            )
+            PrimaryTabRow(selectedTabIndex = tab) {
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Templates") })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Edit") })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Fields") })
+            }
+            Spacer(Modifier.height(8.dp))
+            when (tab) {
+                0 -> {
+                    Text("Tap a template to load it into the editor. Nothing is written until Save.")
+                    store.templateNames().forEach { name ->
+                        Spacer(Modifier.height(4.dp))
+                        Button(
+                            onClick = { confirmTemplate = name },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(name) }
+                    }
+                }
+                1 -> {
+                    OutlinedTextField(
+                        value = html,
+                        onValueChange = { html = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(320.dp),
+                        label = { Text("widget.html") }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        store.saveHtml(html)
+                        isDefault = false
+                        refreshWidget()
+                        renderPreview()
+                    }) { Text("Save") }
+                }
+                2 -> {
+                    val saved = remember(dataJson) {
+                        val obj = try {
+                            org.json.JSONObject(dataJson)
+                        } catch (e: Exception) {
+                            org.json.JSONObject()
+                        }
+                        val names = obj.names()
+                        val keys = if (names == null) {
+                            emptyList()
+                        } else {
+                            (0 until names.length()).map { names.getString(it) }.sorted()
+                        }
+                        keys.associateWith { obj.optString(it) }
+                    }
+                    var values by remember(dataJson) { mutableStateOf(saved) }
+                    values.forEach { (key, value) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(key, modifier = Modifier.weight(1f))
+                            OutlinedTextField(
+                                value = value,
+                                onValueChange = { values = values + (key to it) },
+                                modifier = Modifier.weight(1.6f),
+                                singleLine = true
+                            )
+                            TextButton(onClick = { values = values - key }) { Text("Remove") }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = newKey,
+                        onValueChange = { newKey = it },
+                        label = { Text("Key") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = newValue,
+                        onValueChange = { newValue = it },
+                        label = { Text("Value") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Button(onClick = {
+                        if (newKey.isNotBlank()) {
+                            values = values + (newKey.trim() to newValue)
+                            newKey = ""
+                            newValue = ""
+                        }
+                    }) { Text("Add key") }
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        var json = "{}"
+                        values.forEach { (key, value) -> json = FieldOps.set(json, key, value) }
+                        store.saveData(json)
+                        dataJson = json
+                        refreshWidget()
+                        renderPreview()
+                    }) { Text("Apply") }
+                }
+            }
+        }
+        confirmTemplate?.let { name ->
+            AlertDialog(
+                onDismissRequest = { confirmTemplate = null },
+                title = { Text("Load " + name + "?") },
+                text = { Text("Replaces unsaved HTML in the editor. Live files change only on Save.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        html = store.templateHtml(name)
+                        confirmTemplate = null
+                        renderPreview()
+                    }) { Text("Load") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmTemplate = null }) { Text("Cancel") }
+                }
+            )
+        }
+    }
+}
