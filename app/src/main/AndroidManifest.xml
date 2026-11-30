@@ -6,6 +6,15 @@
         android:allowBackup="true"
         android:label="Agent Widget"
         android:supportsRtl="true">
+        <activity
+            android:name=".AgentHostActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".AgentWidgetProvider"
             android:exported="true">
@@ -14,6 +23,7 @@
                 <action android:name="dev.miyonlama.agentwidget.REFRESH" />
                 <action android:name="dev.miyonlama.agentwidget.SET" />
                 <action android:name="dev.miyonlama.agentwidget.DUMP" />
+                <action android:name="dev.miyonlama.agentwidget.RENDER_TEST" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

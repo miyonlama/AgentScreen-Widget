@@ -15,6 +15,17 @@ import kotlin.time.Duration.Companion.milliseconds
 sealed class RenderOutcome {
     data class Success(val bitmap: Bitmap) : RenderOutcome()
     data class Failure(val message: String) : RenderOutcome()
+    private fun isBlank(bitmap: Bitmap): Boolean {
+        if (bitmap.width == 0 || bitmap.height == 0) return true
+        val first = bitmap.getPixel(0, 0)
+        val step = maxOf(1, bitmap.width / 32, bitmap.height / 32)
+        for (x in 0 until bitmap.width step step) {
+            for (y in 0 until bitmap.height step step) {
+                if (bitmap.getPixel(x, y) != first) return false
+            }
+        }
+        return true
+    }
 }
 
 class WidgetRenderer(private val context: Context) {
@@ -35,7 +46,12 @@ class WidgetRenderer(private val context: Context) {
                 injectJs = AgentData.script(dataJson)
             )
             when (shot) {
-                is WebShot.Complete -> RenderOutcome.Success(capped(context, shot.bitmap))
+                is WebShot.Complete ->
+                    if (isBlank(shot.bitmap)) {
+                        RenderOutcome.Failure("Blank render")
+                    } else {
+                        RenderOutcome.Success(capped(context, shot.bitmap))
+                    }
                 is WebShot.Error -> RenderOutcome.Failure(shot.message ?: "Render error")
             }
         }
@@ -59,5 +75,17 @@ class WidgetRenderer(private val context: Context) {
         val targetWidth = (bitmap.width * scale).toInt().coerceAtLeast(1)
         val targetHeight = (bitmap.height * scale).toInt().coerceAtLeast(1)
         return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
+    }
+
+    private fun isBlank(bitmap: Bitmap): Boolean {
+        if (bitmap.width == 0 || bitmap.height == 0) return true
+        val first = bitmap.getPixel(0, 0)
+        val step = maxOf(1, bitmap.width / 32, bitmap.height / 32)
+        for (x in 0 until bitmap.width step step) {
+            for (y in 0 until bitmap.height step step) {
+                if (bitmap.getPixel(x, y) != first) return false
+            }
+        }
+        return true
     }
 }
