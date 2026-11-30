@@ -1,13 +1,17 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;background:#0b0b0d;color:#e8e8ea;font-family:sans-serif}
-body{position:relative;width:100%;height:160px;overflow:hidden}
-.top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;font-size:17px;color:#9a9aa2}
-.big{position:absolute;left:18px;top:30px;font-size:40px;font-weight:800;line-height:1}
-.pills{position:absolute;left:18px;right:18px;bottom:16px;display:flex;gap:8px}
-.pill{flex:1;background:#1c1c20;border-radius:12px;padding:8px 4px;text-align:center;font-size:15px;overflow:hidden}
-.arabic{font-size:15px;color:#c8c8ce}
-.nm{font-size:13px;color:#9a9aa2}
-</style></head><body>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+html,body{margin:0;height:100%;background:transparent;color:#e8e8ea;font-family:sans-serif}
+*{box-sizing:border-box}
+.bg{position:absolute;inset:0;background:#0b0b0d;border-radius:18px}
+body{overflow:hidden}
+.card{position:relative;height:100%;padding:clamp(6px,2.5vw,18px) clamp(6px,1.8vw,18px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;font-size:clamp(10px,min(2.4vw,5vh),17px);color:#9a9aa2}
+.big{font-size:clamp(22px,min(5.6vw,11vh),40px);font-weight:800;line-height:1}
+.pills{display:flex;gap:clamp(3px,1.1vw,8px)}
+.pill{flex:1;min-width:0;background:#1c1c20;border-radius:clamp(6px,1.7vw,12px);padding:clamp(2px,1.1vw,8px) clamp(1px,.55vw,4px);text-align:center;font-size:clamp(9px,2.1vw,15px);line-height:1.1;overflow:hidden}
+.arabic{font-size:clamp(9px,2.1vw,15px);color:#c8c8ce}
+.nm{font-size:clamp(8px,1.8vw,13px);color:#9a9aa2}
+@media (min-width:300px){.card{min-height:50vw}}
+</style></head><body><div class="bg"></div><div class="card">
 <div class="top"><span id="time">00:00</span><span id="until">Until Fajr</span></div>
 <div class="big" id="left">--:--</div>
 <div class="pills">
@@ -16,7 +20,7 @@ body{position:relative;width:100%;height:160px;overflow:hidden}
 <div class="pill"><div class="arabic">العصر</div><div class="nm">Asr</div><div id="p-Asr">--:--</div></div>
 <div class="pill"><div class="arabic">المغرب</div><div class="nm">Maghrib</div><div id="p-Maghrib">--:--</div></div>
 <div class="pill"><div class="arabic">العشاء</div><div class="nm">Isha</div><div id="p-Isha">--:--</div></div>
-</div><script>
+</div></div><script>
 var d=window.agentData||{}; ['time','until','left'].forEach(function(k){var e=document.getElementById(k); if(e&&d[k])e.textContent=d[k];});
 ['Fajr','Dhuhr','Asr','Maghrib','Isha'].forEach(function(n){var e=document.getElementById('p-'+n); if(e&&d[n])e.textContent=d[n];});
 </script></body></html>

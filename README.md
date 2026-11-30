@@ -39,6 +39,22 @@ The app opens three tabs around a live preview:
 reloads an open editor through a local `STATE_CHANGED` broadcast; no need to leave
 the app. GUI edits and agent writes are last-write-wins and atomic.
 
+## Templates
+
+A widget render is a transparent canvas. The three bundled templates draw
+their own rounded background as a `.bg` shape with `position:absolute;inset:0`.
+Text and spacing use `clamp()` with `vw`/`vh`, so the layout recomposes at
+each frame size instead of scaling one fixed bitmap. Renders follow the size
+Nova reports; `RENDER_TEST` stays at 720x360 as a fixed ADB check. The
+wide preview fills a 2:1 canvas; narrow home frames size from their content.
+
+Custom templates must use the same model: a transparent `html,body` root, a
+viewport meta tag, a background shape, and relative sizing. Keep one
+`widget.html` with plain HTML and put data in a flat string map in
+`data.json`. The renderer injects `window.agentData` and does not rewrite or
+validate agent HTML. An opaque template with fixed pixel sizes still renders,
+but it will letterbox or clip when the frame size differs.
+
 ## Agent API
 
 Layout dir: `/sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/`
@@ -64,6 +80,7 @@ Data and layout persist across reboot. A boot receiver triggers a refresh.
 - Infinix XOS battery optimization can delay widget updates. Whitelist the app.
 - The exported receiver accepts commands from any local app. Do not use on a
   device with untrusted apps.
-- Malformed or visually blank HTML is rejected; the last good PNG is kept.
+- A uniform (visually blank) PNG is rejected; the last good PNG is kept.
+  HTML itself is not validated or rewritten.
 - WebKit renders HTML to a bitmap; animations and network calls are not
   supported in v1.

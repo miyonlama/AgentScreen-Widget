@@ -1,14 +1,18 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;background:#0b0b0d;color:#e8e8ea;font-family:sans-serif}
-body{position:relative;width:100%;height:160px;overflow:hidden}
-.top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;font-size:22px}
-.grid{position:absolute;left:18px;right:18px;top:62px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-.dot{width:12px;height:12px;border-radius:50%;background:#3a3a42}
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+html,body{margin:0;height:100%;background:transparent;color:#e8e8ea;font-family:sans-serif}
+*{box-sizing:border-box}
+.bg{position:absolute;inset:0;background:#0b0b0d;border-radius:18px}
+body{overflow:hidden}
+.card{position:relative;height:100%;padding:clamp(8px,2.5vw,18px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;font-size:clamp(11px,min(3.1vw,6vh),22px)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:clamp(2px,1.1vw,8px)}
+.dot{width:clamp(7px,1.7vw,12px);height:clamp(7px,1.7vw,12px);border-radius:50%;background:#3a3a42}
 .dot.on{background:#e8e8ea}
-</style></head><body>
+@media (min-width:300px){.card{min-height:50vw}}
+</style></head><body><div class="bg"></div><div class="card">
 <div class="top"><span id="month">Month</span><span id="pct">0%</span></div>
 <div class="grid" id="grid"></div>
-<script>
+</div><script>
 var d=window.agentData||{}; document.getElementById('month').textContent=d.month||'Month'; document.getElementById('pct').textContent=(d.pct||0)+'%';
 var g=document.getElementById('grid'); for(var i=0;i<35;i++){var x=document.createElement('div');x.className='dot'+(i<(d.days||0)?' on':'');g.appendChild(x);}
 </script></body></html>
