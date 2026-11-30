@@ -43,7 +43,8 @@ interface WebShooter : AutoCloseable {
         width: Int,
         maxHeight: Int,
         layoutWidth: Int = width,
-        delayStrategy: DelayStrategy = DelayStrategy.None
+        delayStrategy: DelayStrategy = DelayStrategy.None,
+        injectJs: String? = null
     ): WebShot
 }
 
@@ -56,7 +57,8 @@ internal abstract class AbstractWebShooter(context: Context) : WebShooter {
         width: Int,
         maxHeight: Int,
         layoutWidth: Int,
-        delayStrategy: DelayStrategy
+        delayStrategy: DelayStrategy,
+        injectJs: String?
     ): WebShot {
         check(url.isNotBlank()) { "Blank or empty URL" }
         check(width > 0) { "width must be positive: $width" }
@@ -64,7 +66,7 @@ internal abstract class AbstractWebShooter(context: Context) : WebShooter {
         check(layoutWidth > 0) { "layoutWidth must be positive: $layoutWidth" }
 
         return try {
-            shootLocked(url, width, maxHeight, layoutWidth, delayStrategy)
+            shootLocked(url, width, maxHeight, layoutWidth, delayStrategy, injectJs)
         } catch (e: Exception) {
             WebShot.Error(e.message, e)
         }
@@ -77,12 +79,14 @@ internal abstract class AbstractWebShooter(context: Context) : WebShooter {
         width: Int,
         maxHeight: Int,
         layoutWidth: Int,
-        delayStrategy: DelayStrategy
+        delayStrategy: DelayStrategy,
+        injectJs: String? = null
     ): WebShot.Complete =
         mutex.withLock {
             val view = webView
 
             val loaded = view.awaitLoadUrl(url)
+            if (injectJs != null) view.evaluate(injectJs)
             view.measureAndLayout(layoutWidth, 1)
             view.awaitVisualStateCallback()
 
@@ -190,3 +194,8 @@ internal suspend fun WebView.contentHeightPx(): Int =
     withContext(Dispatchers.Main) { this@contentHeightPx.contentHeight }.let {
         (it * this@contentHeightPx.resources.displayMetrics.density).roundToInt()
     }
+internal suspend fun WebView.evaluate(js: String): Unit = withContext(Dispatchers.Main) {
+    suspendCancellableCoroutine<Unit> { cont ->
+        evaluateJavascript(js) { cont.resume(Unit) }
+    }
+}
