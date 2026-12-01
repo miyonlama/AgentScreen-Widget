@@ -53,4 +53,25 @@ class EditorStoreTest {
         val dir = WidgetConfig.layoutDir(tempFolder.root)
         assertEquals(0, dir.listFiles()?.count { it.name.endsWith(".tmp") } ?: 0)
     }
+
+    @Test
+    fun saveTemplateInstallsDataAndAssetsOnlyOnExplicitSave() {
+        val packageAssets = object : TemplateAssets {
+            override fun names() = listOf("Spotify demo")
+            override fun read(name: String) = """<img src="assets/cover.png">"""
+            override fun data(name: String) = """{"title":"Demo"}"""
+            override fun copyAssets(name: String, destination: java.io.File) {
+                destination.mkdirs()
+                java.io.File(destination, "cover.png").writeBytes(byteArrayOf(1, 2, 3))
+            }
+        }
+        val editor = EditorStore(tempFolder.root, packageAssets)
+        val html = editor.templateHtml("Spotify demo")
+        assertEquals(WidgetConfig.defaultHtml(), editor.load().html)
+        assertEquals("{}", editor.load().dataJson)
+        editor.saveTemplate("Spotify demo", html)
+        assertEquals("""{"title":"Demo"}""", editor.load().dataJson)
+        assertEquals("""<img src="assets/cover.png">""", editor.load().html)
+        assertTrue(java.io.File(WidgetConfig.assetsDir(tempFolder.root), "cover.png").exists())
+    }
 }

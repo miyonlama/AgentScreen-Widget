@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 import java.io.ByteArrayInputStream
+import java.io.File
 
 sealed class RenderOutcome {
     data class Success(val bitmap: Bitmap) : RenderOutcome()
@@ -31,9 +32,12 @@ sealed class RenderOutcome {
     }
 }
 
-class WidgetRenderer(private val context: Context) {
+class WidgetRenderer(
+    private val context: Context,
+    workspace: File = WidgetConfig.filesDir(context)
+) {
 
-    private val assetResolver = WidgetAssetResolver(WidgetConfig.assetsDir(context))
+    private val assetResolver = WidgetAssetResolver(WidgetConfig.assetsDir(workspace))
 
     suspend fun render(
         width: Int,

@@ -7,4 +7,5 @@ object AgentActions {
     const val ACTION_DUMP = "dev.miyonlama.agentwidget.DUMP"
     const val EXTRA_KEY = "key"
     const val EXTRA_VALUE = "value"
+    const val EXTRA_WIDGET_ID = "appWidgetId"
 }
