@@ -76,6 +76,41 @@ class WidgetInstancesTest {
         assertArrayEquals(byteArrayOf(4, 5), WidgetConfig.assetsDir(root).resolve("cover.png").readBytes())
     }
 
+    @Test fun seedCopiesExistingInstanceWithoutChangingSource() {
+        val root = WidgetInstances.ensure(temp.root, 41)
+        WidgetConfig.writeData(root, """{"time":"09:41"}""")
+        WidgetConfig.layoutDir(root).resolve("widget.html").writeText("custom clock")
+        val assets = WidgetConfig.assetsDir(root).apply { mkdirs() }
+        File(assets, "cover.png").writeBytes(byteArrayOf(0, 1, -1))
+        File(root, "name.txt").writeText("Clock")
+        val stage = temp.newFolder("stage-seed")
+        WidgetInstances.seed(temp.root, 41, stage)
+        assertEquals("custom clock", WidgetConfig.readLayout(stage))
+        assertEquals("""{"time":"09:41"}""", WidgetConfig.readData(stage))
+        assertArrayEquals(byteArrayOf(0, 1, -1), File(WidgetConfig.assetsDir(stage), "cover.png").readBytes())
+        assertEquals("Clock", File(stage, "name.txt").readText())
+        assertEquals("custom clock", WidgetConfig.readLayout(root))
+        assertEquals("""{"time":"09:41"}""", WidgetConfig.readData(root))
+    }
+
+    @Test fun seedFallsBackToLegacyWithoutCreatingInstance() {
+        WidgetConfig.writeData(temp.root, """{"time":"legacy"}""")
+        WidgetConfig.layoutDir(temp.root).resolve("widget.html").writeText("legacy html")
+        val stage = temp.newFolder("stage-legacy")
+        WidgetInstances.seed(temp.root, 41, stage)
+        assertEquals("legacy html", WidgetConfig.readLayout(stage))
+        assertEquals("""{"time":"legacy"}""", WidgetConfig.readData(stage))
+        assertFalse(WidgetInstances.directory(temp.root, 41).exists())
+    }
+
+    @Test fun diagnosticRootValidatesIdWithoutCreatingInstance() {
+        assertEquals(temp.root, WidgetInstances.diagnosticRoot(temp.root, 41, intArrayOf(41)))
+        assertFalse(WidgetInstances.directory(temp.root, 41).exists())
+        assertThrows(IllegalArgumentException::class.java) {
+            WidgetInstances.diagnosticRoot(temp.root, 99, intArrayOf(41))
+        }
+    }
+
     @Test fun selectionUsesInstalledIdsAndFallsBackToFirst() {
         assertEquals(42, WidgetSelection.selected(42, intArrayOf(41, 42)))
         assertEquals(41, WidgetSelection.selected(99, intArrayOf(41, 42)))

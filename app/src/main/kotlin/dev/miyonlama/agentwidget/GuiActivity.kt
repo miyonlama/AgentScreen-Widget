@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,6 +74,7 @@ class GuiActivity : ComponentActivity() {
                 deleteRecursively()
                 mkdirs()
             }
+            WidgetInstances.seed(WidgetConfig.filesDir(this), id, stagingRoot!!)
             setResult(RESULT_CANCELED)
         }
         setContent { MaterialTheme { EditorScreen() } }
@@ -133,6 +135,9 @@ class GuiActivity : ComponentActivity() {
         var selectedTemplate by remember { mutableStateOf<String?>(null) }
         var newKey by remember { mutableStateOf("") }
         var newValue by remember { mutableStateOf("") }
+        var editorToken by remember { mutableIntStateOf(0) }
+        var previewJob by remember { mutableStateOf<Job?>(null) }
+        val guards = remember { EditorGuards() }
         val scope = androidx.compose.runtime.rememberCoroutineScope()
 
         fun reload() {
@@ -153,14 +158,17 @@ class GuiActivity : ComponentActivity() {
         }
 
         fun renderPreview() {
-            scope.launch {
-                val sourceHtml = html
-                val sourceData = dataJson
-                val (width, height) = previewSize()
-                previewAspectRatio = width.toFloat() / height
+            val token = guards.newPreview()
+            previewJob?.cancel()
+            val sourceHtml = html
+            val sourceData = dataJson
+            val (width, height) = previewSize()
+            previewAspectRatio = width.toFloat() / height
+            previewJob = scope.launch {
                 val outcome = withContext(Dispatchers.Default) {
                     WidgetRenderer(this@GuiActivity, editorRoot).render(width, height, sourceHtml, sourceData)
                 }
+                if (!guards.previewValid(token)) return@launch
                 when (outcome) {
                     is RenderOutcome.Success -> {
                         preview = outcome.bitmap.asImageBitmap()
@@ -182,6 +190,7 @@ class GuiActivity : ComponentActivity() {
         }
 
         fun saveEditor() {
+            if (!guards.editorValid(editorToken)) throw IllegalStateException("Selection changed; reload first")
             selectedTemplate?.let { store.saveTemplate(it, html) }
             store.saveData(dataJson)
             if (selectedTemplate == null) store.saveHtml(html)
@@ -216,8 +225,14 @@ class GuiActivity : ComponentActivity() {
         }
 
         LaunchedEffect(agentVersion.intValue, editorRoot.path) {
+            previewJob?.cancel()
+            editorToken = guards.newEditor()
             selectedTemplate = null
             editorError = null
+            preview = null
+            previewError = null
+            html = ""
+            dataJson = "{}"
             reload()
             renderPreview()
         }
@@ -238,6 +253,10 @@ class GuiActivity : ComponentActivity() {
                 installedIds.forEach { id ->
                     OutlinedButton(
                         onClick = {
+                            guards.invalidateEditor()
+                            previewJob?.cancel()
+                            preview = null
+                            previewError = null
                             selectedId = id
                             getPreferences(MODE_PRIVATE).edit().putInt("selectedWidgetId", id).apply()
                         },

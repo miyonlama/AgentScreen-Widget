@@ -39,7 +39,8 @@ across app restarts.
 
 **Refresh** reloads selected files from disk. An agent `SET` or pushed HTML file
 also reloads an open editor through a local `STATE_CHANGED` broadcast. GUI edits
-and agent writes are last-write-wins and atomic.
+and agent writes are last-write-wins and atomic. Reconfiguring an installed
+widget starts from its current HTML, data, and assets. Canceling leaves them alone.
 
 ## Templates
 
@@ -147,9 +148,10 @@ adb pull /sdcard/Android/data/dev.miyonlama.agentwidget/files/last-render.png
 ```
 
 Values land in `window.agentData` before the HTML renders. `SET` accepts
-arbitrary string keys. `DUMP` reports the selected instance error file. An empty
-file means its last render succeeded. `RENDER_TEST` renders at 720x360 without
-changing home-screen views.
+arbitrary string keys. A targeted `DUMP` reads that instance's error file; an
+ID-less `DUMP` reads legacy diagnostics. An empty file means the last render
+succeeded. `RENDER_TEST` renders at 720x360 without changing home-screen views.
+Targeted `RENDER_TEST` and `DUMP` read the existing workspace; they do not create one.
 
 Target one instance with `--ei appWidgetId <id>`:
 
@@ -180,4 +182,5 @@ Existing widgets keep legacy files in `files/layout/`. When configuration, a
 targeted edit, or a targeted write first needs an instance workspace, its HTML,
 data, and assets copy to `files/widgets/<appWidgetId>/layout/`. New configured
 widgets always use separate workspaces. Each instance also stores its own
-`last-render.png` and `last-error.txt`. A failed render does not replace others.
+`last-render.png` and `last-error.txt`. A failure or timeout in one instance does
+not replace others.

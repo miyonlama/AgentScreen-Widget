@@ -13,6 +13,23 @@ object WidgetInstances {
         id?.let { directory(base, it) }?.takeIf { WidgetConfig.layoutDir(it).isDirectory } ?: base
 
     @Synchronized
+    fun seed(base: File, id: Int, staging: File) {
+        val source = readRoot(base, id)
+        val layout = WidgetConfig.layoutDir(staging)
+        check(layout.isDirectory || layout.mkdirs()) { "Cannot stage widget layout" }
+        val sourceLayout = WidgetConfig.layoutDir(source)
+        if (sourceLayout.exists()) {
+            check(sourceLayout.copyRecursively(layout, overwrite = true)) { "Cannot stage widget files" }
+        }
+        File(source, "name.txt").takeIf { it.isFile }?.copyTo(File(staging, "name.txt"), overwrite = true)
+    }
+
+    fun diagnosticRoot(base: File, requested: Int?, installed: IntArray): File {
+        targets(requested, installed)
+        return readRoot(base, requested)
+    }
+
+    @Synchronized
     fun ensure(base: File, id: Int): File {
         val root = directory(base, id)
         if (WidgetConfig.layoutDir(root).isDirectory) return root

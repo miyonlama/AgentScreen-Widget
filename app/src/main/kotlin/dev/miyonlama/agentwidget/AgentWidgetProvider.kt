@@ -10,13 +10,9 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 
 class AgentWidgetProvider : AppWidgetProvider() {
 
@@ -91,8 +87,7 @@ class AgentWidgetProvider : AppWidgetProvider() {
         val base = WidgetConfig.filesDir(context)
         val requested = requestedId(intent)
         val root = if (requested == null) base else {
-            WidgetInstances.targets(requested, installedIds(context))
-            WidgetInstances.ensure(base, requested)
+            WidgetInstances.diagnosticRoot(base, requested, installedIds(context))
         }
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
@@ -120,50 +115,50 @@ class AgentWidgetProvider : AppWidgetProvider() {
         val base = WidgetConfig.filesDir(context)
         val requested = requestedId(intent)
         val root = if (requested == null) base else {
-            WidgetInstances.targets(requested, installedIds(context))
-            WidgetInstances.ensure(base, requested)
+            WidgetInstances.diagnosticRoot(base, requested, installedIds(context))
         }
         val error = WidgetConfig.lastError(root).takeIf { it.exists() }?.readText()
         if (error != null) WidgetConfig.lastError(root).writeText(error, Charsets.UTF_8)
     }
 
     private fun refresh(context: Context, requestedIds: IntArray? = null) {
+        val ids = requestedIds ?: installedIds(context)
+        if (ids.isEmpty()) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
-            refreshMutex.withLock {
-                try {
+            try {
+                refreshMutex.withLock {
                     val manager = AppWidgetManager.getInstance(context)
-                    val ids = requestedIds ?: installedIds(context, manager)
-                    if (ids.isEmpty()) return@withLock
                     val base = WidgetConfig.filesDir(context)
-                    val outcome = withTimeoutOrNull(9_000L) {
-                        coroutineScope {
-                            ids.map { id ->
-                                async {
-                                    val root = WidgetInstances.readRoot(base, id)
-                                    val (width, height) = widgetSize(context, manager, id)
-                                    id to root to WidgetRenderer(context, root).render(
-                                        width, height, WidgetConfig.readLayout(root), WidgetConfig.readData(root)
-                                    )
-                                }
-                            }.awaitAll()
+                    val outcome = WidgetRefresh.each(
+                        ids = ids,
+                        timeoutMillis = 9_000L,
+                        render = { id ->
+                            val root = WidgetInstances.readRoot(base, id)
+                            val (width, height) = widgetSize(context, manager, id)
+                            id to root to WidgetRenderer(context, root).render(
+                                width, height, WidgetConfig.readLayout(root), WidgetConfig.readData(root)
+                            )
+                        },
+                        failure = { id, message ->
+                            id to WidgetInstances.readRoot(base, id) to RenderOutcome.Failure(message)
                         }
-                    }
-                    if (outcome == null) {
-                        ids.forEach { id -> writeFailure(WidgetInstances.readRoot(base, id), "Render timed out", manager, id, context) }
-                    } else {
-                        outcome.forEach { (idRoot, result) ->
-                            val (id, root) = idRoot
-                            when (result) {
-                                is RenderOutcome.Success -> publish(context, manager, id, root, result.bitmap)
-                                is RenderOutcome.Failure -> writeFailure(root, result.message, manager, id, context)
-                            }
+                    )
+                    outcome.forEach { (idRoot, result) ->
+                        val (id, root) = idRoot
+                        when (result) {
+                            is RenderOutcome.Success -> publish(context, manager, id, root, result.bitmap)
+                            is RenderOutcome.Failure -> writeFailure(root, result.message, manager, id, context)
                         }
                     }
                     AgentSync.notify(context)
-                } finally {
-                    pending.finish()
                 }
+            } catch (e: Exception) {
+                val base = WidgetConfig.filesDir(context)
+                ids.forEach { id -> writeFailure(WidgetInstances.readRoot(base, id), e.message ?: "Refresh error") }
+                AgentSync.notify(context)
+            } finally {
+                pending.finish()
             }
         }
     }
