@@ -9,6 +9,8 @@ import android.view.View.MeasureSpec.EXACTLY
 import android.view.View.MeasureSpec.makeMeasureSpec
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import androidx.core.graphics.applyCanvas
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withScale
@@ -27,12 +29,13 @@ import kotlin.math.roundToInt
 
 suspend fun createWebShooter(
     context: Context,
-    virtual: Boolean = true
+    virtual: Boolean = true,
+    requestHandler: ((WebResourceRequest) -> WebResourceResponse?)? = null
 ): WebShooter =
     if (virtual) {
-        VirtualWebShooter.create(context)
+        VirtualWebShooter.create(context, requestHandler)
     } else {
-        OverlayWebShooter.create(context)
+        OverlayWebShooter.create(context, requestHandler)
     }
 
 interface WebShooter : AutoCloseable {
@@ -49,9 +52,17 @@ interface WebShooter : AutoCloseable {
     ): WebShot
 }
 
-internal abstract class AbstractWebShooter(context: Context) : WebShooter {
+internal abstract class AbstractWebShooter(
+    context: Context,
+    private val requestHandler: ((WebResourceRequest) -> WebResourceResponse?)?
+) : WebShooter {
 
-    protected val webView = WebShooterWebView(context)
+    protected val webView = WebShooterWebView(context).apply {
+        if (requestHandler != null) {
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+        }
+    }
 
     final override suspend fun shoot(
         url: String,
@@ -86,7 +97,7 @@ internal abstract class AbstractWebShooter(context: Context) : WebShooter {
         mutex.withLock {
             val view = webView
 
-            val loaded = view.awaitLoadUrl(url)
+            val loaded = view.awaitLoadUrl(url, requestHandler)
             if (injectJs != null) view.evaluate(injectJs)
             view.measureAndLayout(layoutWidth, 1)
             view.awaitVisualStateCallback()
@@ -156,15 +167,25 @@ internal suspend fun WebView.measureAndLayout(width: Int, height: Int) =
         this@measureAndLayout.layout(0, 0, width, height)
     }
 
-internal suspend fun WebView.awaitLoadUrl(url: String): String? =
+internal suspend fun WebView.awaitLoadUrl(
+    url: String,
+    requestHandler: ((WebResourceRequest) -> WebResourceResponse?)? = null
+): String? =
     withContext(Dispatchers.Main) {
         val original = this@awaitLoadUrl.webViewClient
 
         suspendCancellableCoroutine { continuation ->
             webViewClient =
                 object : WebViewClient() {
+                    override fun shouldInterceptRequest(
+                        view: WebView,
+                        request: WebResourceRequest
+                    ): WebResourceResponse? =
+                        requestHandler?.invoke(request)
+                            ?: original.shouldInterceptRequest(view, request)
+
                     override fun onPageFinished(view: WebView, url: String?) {
-                        view.webViewClient = original
+                        if (requestHandler == null) view.webViewClient = original
                         continuation.resume(url)
                     }
                 }

@@ -8,6 +8,8 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
 import android.hardware.display.VirtualDisplay
 import android.view.SurfaceView
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -16,11 +18,15 @@ private constructor(
     override val mainContext: Context,
     private val virtualDisplay: VirtualDisplay,
     private val presentation: Presentation,
-) : AbstractWebShooter(presentation.context) {
+    requestHandler: ((WebResourceRequest) -> WebResourceResponse?)?
+) : AbstractWebShooter(presentation.context, requestHandler) {
 
     companion object {
 
-        suspend fun create(context: Context): VirtualWebShooter =
+        suspend fun create(
+            context: Context,
+            requestHandler: ((WebResourceRequest) -> WebResourceResponse?)? = null
+        ): VirtualWebShooter =
             withContext(Dispatchers.Main) {
                 val densityDpi = context.resources.displayMetrics.densityDpi
                 val surface = SurfaceView(context).holder.surface
@@ -37,7 +43,7 @@ private constructor(
                 checkNotNull(virtualDisplay) { "Failed to create VirtualDisplay" }
 
                 val presentation = Presentation(context, virtualDisplay.display)
-                VirtualWebShooter(context, virtualDisplay, presentation)
+                VirtualWebShooter(context, virtualDisplay, presentation, requestHandler)
             }
     }
 

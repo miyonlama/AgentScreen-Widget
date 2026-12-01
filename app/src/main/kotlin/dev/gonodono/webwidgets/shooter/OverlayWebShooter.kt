@@ -7,22 +7,29 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
 import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.widget.FrameLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal class OverlayWebShooter
-private constructor(override val mainContext: Context) :
-    AbstractWebShooter(mainContext) {
+private constructor(
+    override val mainContext: Context,
+    requestHandler: ((WebResourceRequest) -> WebResourceResponse?)?
+) : AbstractWebShooter(mainContext, requestHandler) {
 
     companion object {
 
         fun canDraw(context: Context): Boolean =
             Settings.canDrawOverlays(context)
 
-        suspend fun create(context: Context): OverlayWebShooter {
+        suspend fun create(
+            context: Context,
+            requestHandler: ((WebResourceRequest) -> WebResourceResponse?)? = null
+        ): OverlayWebShooter {
             check(canDraw(context)) { "Missing SYSTEM_ALERT_WINDOW permission" }
-            return withContext(Dispatchers.Main) { OverlayWebShooter(context) }
+            return withContext(Dispatchers.Main) { OverlayWebShooter(context, requestHandler) }
         }
     }
 

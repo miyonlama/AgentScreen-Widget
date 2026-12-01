@@ -1,5 +1,7 @@
 package dev.miyonlama.agentwidget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,9 +15,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,6 +104,7 @@ class GuiActivity : ComponentActivity() {
         var dataJson by remember { mutableStateOf("{}") }
         var isDefault by remember { mutableStateOf(false) }
         var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+        var previewAspectRatio by remember { mutableFloatStateOf(2f) }
         var previewError by remember { mutableStateOf<String?>(null) }
         var tab by remember { mutableIntStateOf(0) }
         var confirmTemplate by remember { mutableStateOf<String?>(null) }
@@ -113,12 +119,27 @@ class GuiActivity : ComponentActivity() {
             isDefault = state.isDefault
         }
 
+        fun previewSize(): Pair<Int, Int> {
+            val manager = AppWidgetManager.getInstance(this@GuiActivity)
+            val id = manager.getAppWidgetIds(
+                ComponentName(this@GuiActivity, AgentWidgetProvider::class.java)
+            ).firstOrNull()
+            val options = id?.let { manager.getAppWidgetOptions(it) }
+            return WidgetSizing.previewSize(
+                options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 },
+                options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)?.takeIf { it > 0 },
+                resources.displayMetrics.density
+            )
+        }
+
         fun renderPreview() {
             scope.launch {
                 val sourceHtml = html
                 val sourceData = dataJson
+                val (width, height) = previewSize()
+                previewAspectRatio = width.toFloat() / height
                 val outcome = withContext(Dispatchers.Default) {
-                    WidgetRenderer(this@GuiActivity).render(720, 360, sourceHtml, sourceData)
+                    WidgetRenderer(this@GuiActivity).render(width, height, sourceHtml, sourceData)
                 }
                 when (outcome) {
                     is RenderOutcome.Success -> {
@@ -163,7 +184,8 @@ class GuiActivity : ComponentActivity() {
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp)
+                        .heightIn(max = 180.dp)
+                        .aspectRatio(previewAspectRatio)
                 )
             } ?: Text(previewError?.let { "Preview error: " + it } ?: "Rendering preview...")
             Spacer(Modifier.height(8.dp))

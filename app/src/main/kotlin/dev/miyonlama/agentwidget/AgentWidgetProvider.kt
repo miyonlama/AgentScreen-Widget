@@ -15,6 +15,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class AgentWidgetProvider : AppWidgetProvider() {
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        refresh(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             AgentActions.ACTION_SET -> {

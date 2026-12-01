@@ -11,6 +11,10 @@ object WidgetConfig {
 
     fun layoutDir(context: Context): File = layoutDir(filesDir(context))
 
+    fun assetsDir(filesDir: File): File = File(layoutDir(filesDir), "assets")
+
+    fun assetsDir(context: Context): File = assetsDir(filesDir(context))
+
     fun readLayout(filesDir: File): String {
         val file = File(layoutDir(filesDir), "widget.html")
         return if (file.exists()) file.readText(Charsets.UTF_8) else defaultHtml()

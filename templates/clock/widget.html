@@ -1,10 +1,11 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 html,body{margin:0;height:100%;background:transparent;color:#e8e8ea;font-family:sans-serif}
 *{box-sizing:border-box}
-.bg{position:absolute;inset:0;background:#0b0b0d;border-radius:18px}
+.bg{position:absolute;inset:0;background:radial-gradient(120% 140% at 100% 0%,#444955 0%,transparent 52%),linear-gradient(135deg,#20242b 0%,#08090c 72%);border-radius:18px}
 .card{position:relative;height:100%;padding:clamp(8px,3.3vw,24px);display:flex;flex-direction:column;justify-content:space-between}
-.big{font-size:clamp(26px,min(13vw,26vh),96px);font-weight:800;line-height:.9;letter-spacing:-.04em}
+.big{font-size:clamp(26px,min(13vw,26vh),96px);font-weight:800;line-height:.9;letter-spacing:-.04em;color:rgba(255,255,255,.22);-webkit-text-stroke:1px rgba(255,255,255,.92);text-shadow:0 4px 16px rgba(0,0,0,.55)}
 .label{font-size:clamp(10px,min(3.1vw,6vh),22px);color:#9a9aa2}
+@media(max-height:60px){.card{padding:2px 8px}.big{font-size:clamp(14px,min(13vw,40vh),48px)}.label{font-size:clamp(7px,min(3.1vw,12vh),14px)}}
 </style></head><body><div class="bg"></div><div class="card"><div class="label" id="date">—</div><div class="big" id="time">00:00</div><div class="label" id="city">Agent Widget</div></div><script>
 var d=window.agentData||{}; document.getElementById('time').textContent=d.time||'00:00'; document.getElementById('date').textContent=d.date||'Today'; document.getElementById('city').textContent=d.city||'Agent Widget';
 </script></body></html>

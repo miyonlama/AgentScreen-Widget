@@ -56,6 +56,59 @@ viewport meta tag, a background shape, and relative sizing. Keep one
 validate agent HTML. An opaque template with fixed pixel sizes still renders,
 but it will letterbox or clip when the frame size differs.
 
+### Images, fonts, and visual styles
+
+Put local images and fonts in `layout/assets/` beside `widget.html`. Reference
+them with relative URLs; renderer serves only supported local files from this
+folder. It blocks remote, `file:`, and `content:` requests. Supported types:
+PNG, JPEG, WebP, TTF, OTF, WOFF, and WOFF2. Use normal CSS for gradients,
+transparency, borders, rounded masks, shadows, text outlines, image filters,
+and responsive sizing:
+
+```css
+@font-face {
+  font-family: WidgetDisplay;
+  src: url("assets/Display.woff2") format("woff2");
+  font-display: swap;
+}
+.photo-card {
+  background: linear-gradient(0deg, #08090cbb, transparent 70%),
+    url("assets/photo.jpg") center / cover;
+  border: 1px solid #ffffff33;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px #0009;
+  overflow: hidden;
+}
+.outlined-time {
+  color: #ffffff22;
+  -webkit-text-stroke: 1px #fff;
+  text-shadow: 0 4px 16px #0009;
+}
+```
+
+Upload a local `assets` directory recursively, then refresh widget:
+
+```sh
+adb shell mkdir -p /sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/assets
+adb push assets/ /sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/assets/
+adb shell am broadcast -a dev.miyonlama.agentwidget.REFRESH -p dev.miyonlama.agentwidget
+```
+
+Use `-s <device-serial>` with ADB when multiple devices are connected.
+Animations do not appear in the captured bitmap; render static states instead.
+
+### Spotify-style QA fixture
+
+`templates/spotify/` contains a static now-playing capsule with original local book-cover art, a bundled Space Grotesk font, warm gradients, a thin progress bar, and five decorative dots. It is a QA fixture, not a Spotify integration or editor-picker template. It has no playback controls.
+
+Data stays a flat string map with `title`, `artist`, `badge`, `elapsed`, `remaining`, and percentage `progress`. Run its behavior and asset checks with:
+
+```sh
+node --test templates/spotify/widget.test.mjs
+```
+
+For device QA, back up existing `layout/widget.html`, `layout/data.json`, and last-render files first. Push the fixture and its two files from `templates/spotify/assets/` into app `layout/assets/`, then run `RENDER_TEST`. Restore backups and refresh widget after testing.
+
 ## Agent API
 
 Layout dir: `/sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/`

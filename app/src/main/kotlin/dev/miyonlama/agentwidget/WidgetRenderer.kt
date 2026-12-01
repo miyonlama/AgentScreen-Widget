@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
 import android.view.WindowManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import dev.gonodono.webwidgets.shooter.DelayStrategy
 import dev.gonodono.webwidgets.shooter.WebShot
 import dev.gonodono.webwidgets.shooter.createWebShooter
@@ -11,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
+import java.io.ByteArrayInputStream
 
 sealed class RenderOutcome {
     data class Success(val bitmap: Bitmap) : RenderOutcome()
@@ -30,13 +33,15 @@ sealed class RenderOutcome {
 
 class WidgetRenderer(private val context: Context) {
 
+    private val assetResolver = WidgetAssetResolver(WidgetConfig.assetsDir(context))
+
     suspend fun render(
         width: Int,
         height: Int,
         html: String,
         dataJson: String
     ): RenderOutcome = try {
-        createWebShooter(context).use { shooter ->
+        createWebShooter(context, requestHandler = ::interceptRequest).use { shooter ->
             val shot = shooter.shoot(
                 url = HtmlDataUrl.encode(withData(html, dataJson)),
                 width = width,
@@ -90,11 +95,38 @@ class WidgetRenderer(private val context: Context) {
     }
 
     private fun withData(html: String, dataJson: String): String {
-        val tag = "<script>" + AgentData.script(dataJson) + "</script>"
+        val tag = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://agentwidget.local data: blob:; font-src https://agentwidget.local data: blob:; style-src https://agentwidget.local 'unsafe-inline'; script-src 'unsafe-inline'; media-src https://agentwidget.local data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri https://agentwidget.local; form-action 'none'"><base href="https://agentwidget.local/">""" +
+            "<script>" + AgentData.script(dataJson) + "</script>"
         return if (html.contains("<head>", ignoreCase = true)) {
             html.replace("<head>", "<head>" + tag, ignoreCase = true)
         } else {
             tag + html
         }
+    }
+
+    private fun interceptRequest(request: WebResourceRequest): WebResourceResponse? {
+        val url = request.url.toString()
+        val asset = assetResolver.resolve(url)
+        if (asset != null) {
+            return WebResourceResponse(
+                asset.mimeType,
+                null,
+                200,
+                "OK",
+                mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store"),
+                asset.file.inputStream()
+            )
+        }
+        if (assetResolver.isBlocked(url)) {
+            return WebResourceResponse(
+                "text/plain",
+                "UTF-8",
+                403,
+                "Forbidden",
+                emptyMap(),
+                ByteArrayInputStream(ByteArray(0))
+            )
+        }
+        return null
     }
 }
