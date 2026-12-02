@@ -20,7 +20,11 @@ The browser study is a visual and interaction reference. Its simulated permissio
 | B: Everyday library | A compact catalog is easy to scan; less visually unusual. | Selected by the user. |
 | C: Guided collection | Descriptive rows and inline guidance; fewer choices visible at once. | Not selected. |
 
-Implement B in the existing Jetpack Compose and Material 3 app. The approved browser study establishes the look; a Figma file is optional documentation, not a prerequisite to native work.
+Develop B as an editable Figma design first. The browser study establishes the direction; the user must review the detailed Figma screens and flow before native implementation is planned or app code is changed. After approval, implement the design in the existing Jetpack Compose and Material 3 app.
+
+## Figma design and review
+
+The next deliverable is a Figma design covering Browse, widget details and simple editing, My widgets, Settings, and the first-add onboarding flow. Include the relevant empty, loading, error, permission, and launcher-handoff states, plus reusable components and a clickable prototype. Keep advanced editing discoverable. Present the Figma file for the user to review and refine before moving to the native implementation plan.
 
 ## Product boundaries
 
@@ -139,4 +143,4 @@ The signature interaction is preview continuity: the chosen layout remains the a
 
 The builder may decide small file/component boundaries, coroutine ownership, bounded cache details, native type-role mapping, and paired dark tokens consistent with B. Keep existing dependencies and screen state as simple as the flow permits.
 
-The user approved B and template-first activation. This specification makes routing, truthful capability labels, drafts, launcher handoff, and testing concrete for review. Proceed to an implementation plan after the user approves this design; no production code or device installation has started.
+The user approved B and template-first activation, and explicitly requires Figma before app changes. This specification guides the Figma design; approval of this document alone does not approve native implementation. Create and review the detailed Figma design next. Proceed to a native implementation plan only after the user approves the Figma design. No production code or device installation has started.
