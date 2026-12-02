@@ -8,7 +8,7 @@ android
 
 ## Users and purpose
 
-Agent Widget is a runtime for agents to create and change independent Android widgets without app source or rebuilding. Its public ADB API, standalone CLI, and MCP adapter exchange HTML, flat string-map JSON, and local assets. The app also provides an editor. The approved Gothic theme styles the user’s existing Nova Launcher.
+AgentScreen Widget helps people choose a ready-made widget layout, make simple edits, and add it to their Android home screen. The user selected a template-first app experience. Its public ADB API, standalone CLI, and MCP adapter also let agents create and change independent widgets without app source or rebuilding, using HTML, flat string-map JSON, and local assets. Advanced human editing remains available. The separately approved Gothic theme styles the user’s existing Nova Launcher.
 
 ## Operating context
 
@@ -23,5 +23,7 @@ The optional Live media preset follows the active Android media session. It upda
 Notification access requires the user’s action in Android settings. URI-only artwork uses a local placeholder. The first tested combination is Infinix X6728B, Android 15, and Nova 8.8.8; other hosts and older Android versions require separate verification. No player pinning, seeking, continuous progress, volume, queues, remote artwork fetching, or permanent foreground service is included. Spotify demo remains a static example.
 
 ## Brand commitments
+
+For the Android app interface, the user selected B, Everyday library: a compact two-column gallery, pale sage surfaces, clear previews, and familiar Android navigation. First-use guidance belongs in choosing and adding a widget. This applies to the app shell, separately from the Gothic theme and authored widget designs.
 
 For `themes/gothic/`, the user approved a monochrome cathedral wallpaper, smoky agenda, ornate silver lily and candle frames, silver icons, and a dark dock based on their supplied home-screen reference.
