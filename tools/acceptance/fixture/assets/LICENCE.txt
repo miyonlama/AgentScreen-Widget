@@ -1,0 +1,2 @@
+This original acceptance fixture is provided under the repository licence.
+The mark image is an eight-pixel square generated for this fixture.

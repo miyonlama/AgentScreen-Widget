@@ -1,0 +1,161 @@
+package dev.miyonlama.agentwidget
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.widget.RemoteViews
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+class AgentWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        refresh(context, ids)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        MediaRuntime.invalidateRender(appWidgetId)
+        MediaActionStore(java.io.File(context.filesDir, "media-actions")).invalidate(appWidgetId)
+        val cleared = RemoteViews(context.packageName, R.layout.widget_image)
+        cleared.removeAllViews(R.id.action_regions)
+        appWidgetManager.partiallyUpdateAppWidget(appWidgetId, cleared)
+        refresh(context, intArrayOf(appWidgetId))
+    }
+
+    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
+        val base = WidgetConfig.filesDir(context)
+        oldWidgetIds.zip(newWidgetIds).forEach { (oldId, newId) ->
+            MediaRuntime.removeWidget(context, oldId)
+            MediaRuntime.removeWidget(context, newId)
+            WidgetInstances.restore(base, oldId, newId)
+        }
+        MediaRuntime.resync(context)
+        super.onRestored(context, oldWidgetIds, newWidgetIds)
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach {
+            MediaRuntime.removeWidget(context, it)
+            AgentWorkspace.discard(WidgetInstances.directory(WidgetConfig.filesDir(context), it))
+        }
+        MediaRuntime.resync(context)
+        super.onDeleted(context, appWidgetIds)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        try {
+            when (intent.action) {
+                AgentActions.ACTION_SET -> setValue(context, intent)
+                AgentActions.ACTION_REFRESH -> refreshCommand(context, intent)
+                AgentActions.ACTION_RENDER_TEST -> renderTest(context, intent)
+                AgentActions.ACTION_DUMP -> dump(context, intent)
+                else -> super.onReceive(context, intent)
+            }
+        } catch (e: IllegalArgumentException) {
+            WidgetConfig.lastError(context).writeText(e.message ?: "Invalid widget ID", Charsets.UTF_8)
+            AgentSync.notify(context)
+        }
+    }
+
+    private fun setValue(context: Context, intent: Intent) {
+        val key = intent.getStringExtra(AgentActions.EXTRA_KEY) ?: return
+        val value = intent.getStringExtra(AgentActions.EXTRA_VALUE) ?: ""
+        val base = WidgetConfig.filesDir(context)
+        val installed = installedIds(context)
+        val requested = requestedId(intent)
+        if (requested == null) {
+            WidgetConfig.writeData(base, AgentData.merge(WidgetConfig.readData(base), key, value))
+            val legacyIds = installed.filter { WidgetInstances.readRoot(base, it) == base }.toIntArray()
+            refresh(context, legacyIds)
+        } else {
+            val target = WidgetInstances.targets(requested, installed)
+            val root = WidgetInstances.ensure(base, target.single())
+            WidgetConfig.writeData(root, AgentData.merge(WidgetConfig.readData(root), key, value))
+            refresh(context, target)
+        }
+        AgentSync.notify(context)
+    }
+
+    private fun refreshCommand(context: Context, intent: Intent) {
+        val requested = requestedId(intent)
+        val targets = requested?.let { WidgetInstances.targets(it, installedIds(context)) }
+        refresh(context, targets)
+    }
+
+    private fun renderTest(context: Context, intent: Intent) {
+        val base = WidgetConfig.filesDir(context)
+        val requested = requestedId(intent)
+        val root = if (requested == null) base else {
+            WidgetInstances.diagnosticRoot(base, requested, installedIds(context))
+        }
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                val outcome = WidgetRenderer(context, root).render(
+                    720, 360, WidgetConfig.readLayout(root), WidgetConfig.readData(root)
+                )
+                when (outcome) {
+                    is RenderOutcome.Success -> {
+                        try {
+                            WidgetPublisher.writeSuccess(root, outcome)
+                            AgentSync.notify(context)
+                        } finally { outcome.artworkLease?.close() }
+                    }
+                    is RenderOutcome.Failure -> {
+                        writeFailure(root, outcome.message)
+                        AgentSync.notify(context)
+                    }
+                }
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private fun dump(context: Context, intent: Intent) {
+        val base = WidgetConfig.filesDir(context)
+        val requested = requestedId(intent)
+        val root = if (requested == null) base else {
+            WidgetInstances.diagnosticRoot(base, requested, installedIds(context))
+        }
+        val error = WidgetConfig.lastError(root).takeIf { it.exists() }?.readText()
+        if (error != null) WidgetConfig.lastError(root).writeText(error, Charsets.UTF_8)
+    }
+
+    private fun refresh(context: Context, requestedIds: IntArray? = null) {
+        val ids = requestedIds ?: installedIds(context)
+        if (ids.isEmpty()) return
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                MediaRuntime.refreshWidgets(context, ids)
+            } finally { pending.finish() }
+        }
+    }
+
+    private fun writeFailure(root: java.io.File, message: String) {
+        WidgetConfig.lastError(root).writeText(message, Charsets.UTF_8)
+    }
+
+    private fun requestedId(intent: Intent): Int? =
+        if (intent.hasExtra(AgentActions.EXTRA_WIDGET_ID)) {
+            intent.getIntExtra(AgentActions.EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        } else null
+
+    private fun installedIds(context: Context): IntArray =
+        installedIds(context, AppWidgetManager.getInstance(context))
+
+    private fun installedIds(context: Context, manager: AppWidgetManager): IntArray =
+        manager.getAppWidgetIds(ComponentName(context, AgentWidgetProvider::class.java))
+
+}

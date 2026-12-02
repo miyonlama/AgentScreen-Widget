@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Capsule;src:url('assets/display.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;width:100%;height:100%;background:transparent;color:#fff8f3;font-family:Capsule,system-ui,sans-serif}
+button{font:inherit}button:disabled{cursor:default}button:focus-visible{outline:2px solid #ffd6a4;outline-offset:2px}
+.capsule{width:100%;height:100%;display:grid;grid-template-columns:clamp(92px,28vw,176px) minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-content:center;padding:16px 20px;border:1px solid #71503c;border-radius:32px;overflow:hidden;background:radial-gradient(ellipse at 52% 44%,#7a351ee6,transparent 80%),linear-gradient(108deg,#1a0e0f,#351a10 55%,#1a0e0f)}
+.art{grid-column:1;grid-row:1 / span 2;align-self:center;width:100%;aspect-ratio:1;padding:0;border:1px solid #a77b58;border-radius:0;background:#44291c;color:#f0d8c5;overflow:hidden;display:grid;place-items:center}
+.art img{width:100%;height:100%;object-fit:cover;display:block}.art>svg{width:36px;height:36px;fill:currentColor}.copy{grid-column:2;grid-row:1;min-width:0;align-self:end}.source{font-size:11px;line-height:1.2;color:#e5c8b2;margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 0 4px;font-size:clamp(16px,3.5vw,23px);font-weight:600;line-height:1.18;letter-spacing:-.02em}.artist{margin:0;font-size:13px;line-height:1.2;color:#ead3c2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.controls{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;align-self:start}.control{width:48px;height:48px;flex:0 0 48px;padding:0;border:0;border-radius:0;background:transparent;color:#f8e7d9;display:grid;place-items:center}.control svg{width:25px;height:25px;fill:currentColor}.primary{color:#2c1b12}.primary,.setup{position:relative;isolation:isolate}.primary::before,.setup::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;background:#eed6c3;pointer-events:none}.control:disabled{opacity:.45}.setup{grid-column:2;grid-row:2;min-height:48px;margin-top:10px;padding:0 12px;border:0;border-radius:0;background:transparent;color:#2c1b12;font-size:13px}.hint{margin:6px 0 0;color:#e5c8b2;font-size:11px;line-height:1.25}
+@media(max-width:319px),(max-height:175px){.capsule{grid-template-columns:min(64px,calc(100vh - 28px),34vw) minmax(0,1fr);padding:12px 14px;column-gap:10px;border-radius:24px}.copy{grid-row:1 / span 2;align-self:center}.source{font-size:10px}.title{font-size:14px}.artist{font-size:11px}.controls,.setup{display:none}.hint{display:block}}
+@media(max-height:120px){.source,.artist{display:none}.title{-webkit-line-clamp:1}.hint{margin-top:3px}}
+</style></head><body>
+<section class="capsule" id="widget" aria-label="Live media">
+<button class="art" id="art" data-agent-action="media.open" aria-label="Open media app"><img id="artwork" alt="Current artwork" hidden><svg id="placeholder" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="6" cy="18.5" rx="3" ry="2.5"/><ellipse cx="17" cy="16.5" rx="3" ry="2.5"/></svg></button>
+<div class="copy"><p class="source" id="source"></p><h1 class="title" id="title"></h1><p class="artist" id="artist"></p><p class="hint" id="hint" hidden>Resize for playback controls</p></div>
+<div class="controls" id="controls"><button class="control" id="previous" data-agent-action="media.previous" aria-label="Previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button><button class="control primary" id="toggle" aria-label="Play"><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 13 8-13 8z"/></svg><svg id="pause-icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button class="control" id="next" data-agent-action="media.next" aria-label="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5l11 7-11 7z"/></svg></button></div>
+<button class="setup" id="setup" data-agent-action="media.setup" aria-label="Set up media access" hidden>Set up media access</button>
+</section><script>
+function render(){
+const data=window.agentData||{};
+const el=id=>document.getElementById(id);
+const show=(id,visible)=>{const node=el(id);if(!node)return;if(visible)node.removeAttribute('hidden');else node.setAttribute('hidden','');};
+const status=data['media.status']||'permission_required';
+const ready=status==='playing'||status==='paused';
+const compact=window.matchMedia('(max-width:319px), (max-height:175px)').matches;
+const tiny=window.matchMedia('(max-width:141px), (max-height:79px)').matches;
+const recover=['permission_required','connecting','unavailable'].includes(status);
+const copy={permission_required:['Connect your music','Allow media access to show the active player.'],connecting:['Reconnecting to media','Open Agent Widget to check media access.'],empty:['Nothing playing yet','Start audio in a supported app.'],unavailable:['Media access unavailable','Open Agent Widget to reconnect.']};
+const message=copy[status]||copy.empty;
+el('title').textContent=ready?(data['media.title']||'Unknown track'):message[0];
+el('artist').textContent=ready?(data['media.artist']||'Unknown artist'):message[1];
+el('source').textContent=ready?((data['media.app']||'Media app')+' · '+(status==='playing'?'Playing':'Paused')):'Live media';
+const playing=status==='playing';
+el('toggle').setAttribute('data-agent-action',playing?'media.pause':'media.play');
+el('toggle').setAttribute('aria-label',playing?'Pause':'Play');
+el('toggle').disabled=compact||!ready||data[playing?'media.canPause':'media.canPlay']!=='true';
+show('play-icon',!playing);show('pause-icon',playing);
+for(const name of ['previous','next'])el(name).disabled=compact||!ready||data['media.can'+name[0].toUpperCase()+name.slice(1)]!=='true';
+el('art').setAttribute('data-agent-action',recover?'media.setup':'media.open');
+el('art').setAttribute('aria-label',recover?'Set up media access':'Open media app');
+el('art').disabled=tiny||(recover?!compact:data['media.canOpen']!=='true');
+el('setup').hidden=!recover||compact;
+el('controls').hidden=recover||compact;
+el('hint').hidden=!compact;
+const artwork=typeof data['media.artwork']==='string'?data['media.artwork']:'';
+const valid=/^https:\/\/agentwidget\.local\/runtime\/media\/[a-f0-9]{64}\.png$/.test(artwork);
+el('artwork').hidden=!valid;show('placeholder',!valid);
+if(valid)el('artwork').setAttribute('src',artwork);else el('artwork').removeAttribute('src');
+}
+window.addEventListener('resize',render);
+render();
+</script></body></html>

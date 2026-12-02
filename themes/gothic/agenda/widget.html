@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+body { padding: 2px; color: #f4f4f4; font-family: -apple-system, BlinkMacSystemFont, "Roboto", sans-serif; }
+.card { position: relative; height: 100%; border-radius: clamp(17px, 5vw, 28px); overflow: hidden; }
+.bg { position: absolute; inset: 0; border: 1px solid #ffffff39; border-radius: inherit; background: linear-gradient(125deg, #a4a4a428, #141414a3 44%, #0a0a0ad9); box-shadow: inset 0 1px 0 #ffffff2c, inset 0 -1px 0 #ffffff0d; }
+.content { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; height: 100%; padding: clamp(12px, 3.8vw, 18px) clamp(15px, 4.6vw, 23px) 24px; }
+.column { min-width: 0; }
+.heading { display: flex; align-items: baseline; gap: 7px; height: 26%; min-height: 32px; }
+h1, h2 { font-size: clamp(10px, 3.1vw, 14px); font-weight: 650; margin: 0; letter-spacing: .035em; text-transform: uppercase; }
+.day { font-size: clamp(22px, 7vw, 34px); font-weight: 300; line-height: 1; }
+.month { color: #d3d3d3; font-size: clamp(9px, 2.6vw, 12px); }
+.event { margin-top: clamp(7px, 4.2vh, 15px); min-width: 0; }
+.title { display: block; font-size: clamp(11px, 3.5vw, 16px); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.time { display: block; font-size: clamp(10px, 3.1vw, 14px); color: #d8d8d8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.sample { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #d0d0d0; font-size: 9px; letter-spacing: .02em; }
+@media (max-height: 150px) { .content { padding-top: 9px; } .heading { height: 25px; min-height: 25px; } .event { margin-top: 5px; } .title { font-size: 11px; } .time { font-size: 10px; } .sample { bottom: 5px; font-size: 8px; } }
+</style>
+</head>
+<body>
+<main class="card" aria-label="Sample agenda">
+  <div class="bg"></div>
+  <div class="content">
+    <section class="column">
+      <div class="heading"><h1 id="weekday">Tuesday</h1><span class="day" id="day">1</span><span class="month" id="month">Dec</span></div>
+      <div class="event"><span class="title" id="todayTitle">Library study</span><span class="time" id="todayTime">12:20 – 13:40</span></div>
+      <div class="event"><span class="title" id="todayTitle2">Evening walk</span><span class="time" id="todayTime2">18:00 – 18:30</span></div>
+    </section>
+    <section class="column">
+      <div class="heading"><h2>Tomorrow</h2></div>
+      <div class="event"><span class="title" id="tomorrowTitle">Read &amp; reflect</span><span class="time" id="tomorrowTime">09:00 – 10:00</span></div>
+      <div class="event"><span class="title" id="tomorrowTitle2">Creative hour</span><span class="time" id="tomorrowTime2">16:00 – 17:00</span></div>
+    </section>
+  </div>
+  <small class="sample">Sample agenda · Edit in Agent Widget</small>
+</main>
+<script>
+const defaults = { weekday: "Tuesday", day: "1", month: "Dec", todayTitle: "Library study", todayTime: "12:20 – 13:40", todayTitle2: "Evening walk", todayTime2: "18:00 – 18:30", tomorrowTitle: "Read & reflect", tomorrowTime: "09:00 – 10:00", tomorrowTitle2: "Creative hour", tomorrowTime2: "16:00 – 17:00" };
+const data = window.agentData || {};
+Object.keys(defaults).forEach(key => {
+  document.getElementById(key).textContent = typeof data[key] === "string" ? data[key] : defaults[key];
+});
+</script>
+</body>
+</html>
