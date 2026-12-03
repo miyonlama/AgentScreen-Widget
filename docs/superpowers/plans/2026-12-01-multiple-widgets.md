@@ -89,6 +89,6 @@
 
 ## Verification environment
 
-PowerShell: set `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot` and `ANDROID_HOME=C:\Users\lamam\AppData\Local\Android\Sdk`.
+PowerShell: set `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot` and `ANDROID_HOME=C:\Users\YOUR_USER\AppData\Local\Android\Sdk`.
 
-Run `./gradlew.bat :app:testDebugUnitTest :app:assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=1"`. Target Infinix at `192.168.101.8:5555` only.
+Run `./gradlew.bat :app:testDebugUnitTest :app:assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=1"`. Target Infinix at `DEVICE_SERIAL` only.

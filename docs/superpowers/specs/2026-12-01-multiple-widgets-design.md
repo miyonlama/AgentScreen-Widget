@@ -45,10 +45,10 @@ Verify workspace isolation, migration including assets, invalid ID rejection, ta
 
 ## Infinix validation (2026-12-01)
 
-- Device: Infinix X6728B at `192.168.101.8:5555`; launcher: Nova Launcher.
+- Device: Infinix X6728B at `DEVICE_SERIAL`; launcher: Nova Launcher.
 - Installed widgets: ID `41` Clock, ID `43` Calendar, ID `44` Spotify demo.
-- Home screenshot: `C:\Users\lamam\AppData\Local\Temp\opencode\infinix-multi-backup\home-final.png`.
-- Before-QA backup: `C:\Users\lamam\AppData\Local\Temp\opencode\infinix-multi-backup`; pre-edit data backup: `C:\Users\lamam\AppData\Local\Temp\opencode\infinix-multi-qa-before`.
+- Home screenshot: `C:\Users\YOUR_USER\AppData\Local\Temp\opencode\infinix-multi-backup\home-final.png`.
+- Before-QA backup: `C:\Users\YOUR_USER\AppData\Local\Temp\opencode\infinix-multi-backup`; pre-edit data backup: `C:\Users\YOUR_USER\AppData\Local\Temp\opencode\infinix-multi-qa-before`.
 - Targeted `SET`, `REFRESH`, and `DUMP` succeeded. GUI preview changed correctly across IDs `41`, `43`, and `44`; selection persisted after relaunch.
 - Blank render on ID `41` showed `Blank render`; ID `43` retained identical `last-render.png`, and ID `44` remained visible. Clock HTML was restored and its error file cleared.
 - Resized Clock independently; Calendar and Spotify stayed unchanged. All three remained visible together.

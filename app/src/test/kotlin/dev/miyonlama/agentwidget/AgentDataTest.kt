@@ -56,6 +56,15 @@ class AgentDataTest {
     }
 
     @Test
+    fun script_keepsHtmlTokenizerSequencesInsideJsonStrings() {
+        val title = "<!--<script></script><script>untrusted</script>"
+        val js = AgentData.script(JSONObject().put("media.title", title).toString())
+        assertTrue("Inline data must not contain HTML opening delimiters", '<' !in js)
+        val restored = JSONObject(js.removePrefix("window.agentData = ").removeSuffix(";"))
+        assertEquals(title, restored.getString("media.title"))
+    }
+
+    @Test
     fun readLayout_missingFile_returnsDefault() {
         assertEquals(WidgetConfig.defaultHtml(), WidgetConfig.readLayout(tempFolder.root))
     }

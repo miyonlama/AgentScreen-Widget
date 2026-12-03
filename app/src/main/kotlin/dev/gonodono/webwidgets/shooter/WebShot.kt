@@ -7,7 +7,8 @@ sealed interface WebShot {
     data class Complete(
         val url: String?,
         val bitmap: Bitmap,
-        val overflows: Boolean
+        val overflows: Boolean,
+        val captureJson: String? = null
     ) : WebShot
 
     data class Error(

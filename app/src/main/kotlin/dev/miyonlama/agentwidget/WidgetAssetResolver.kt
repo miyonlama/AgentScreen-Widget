@@ -5,8 +5,9 @@ import java.net.URI
 
 data class WidgetAsset(val file: File, val mimeType: String)
 
-class WidgetAssetResolver(assetsDir: File) {
+class WidgetAssetResolver(assetsDir: File, managedMediaDir: File? = null) {
     private val root = assetsDir.canonicalFile
+    private val mediaRoot = managedMediaDir?.canonicalFile
 
     fun resolve(url: String): WidgetAsset? {
         val uri = runCatching { URI(url) }.getOrNull() ?: return null
@@ -15,6 +16,16 @@ class WidgetAssetResolver(assetsDir: File) {
             uri.port != -1 || uri.rawUserInfo != null
         ) return null
         val path = uri.path ?: return null
+        if (path.startsWith("/runtime/media/")) {
+            val directory = mediaRoot ?: return null
+            if (uri.rawQuery != null || uri.rawFragment != null) return null
+            val filename = uri.rawPath.removePrefix("/runtime/media/")
+            if (!filename.matches(Regex("[0-9a-f]{64}\\.png"))) return null
+            val candidate = File(directory, filename)
+            val file = candidate.canonicalFile
+            if (file.parentFile != directory || java.nio.file.Files.isSymbolicLink(candidate.toPath()) || !file.isFile) return null
+            return WidgetAsset(file, "image/png")
+        }
         if (!path.startsWith(ASSET_PREFIX)) return null
 
         val relativePath = path.removePrefix(ASSET_PREFIX)

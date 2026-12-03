@@ -5,14 +5,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 class AgentWidgetProvider : AppWidgetProvider() {
 
@@ -27,19 +24,31 @@ class AgentWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        MediaRuntime.invalidateRender(appWidgetId)
+        MediaActionStore(java.io.File(context.filesDir, "media-actions")).invalidate(appWidgetId)
+        val cleared = RemoteViews(context.packageName, R.layout.widget_image)
+        cleared.removeAllViews(R.id.action_regions)
+        appWidgetManager.partiallyUpdateAppWidget(appWidgetId, cleared)
         refresh(context, intArrayOf(appWidgetId))
     }
 
     override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
         val base = WidgetConfig.filesDir(context)
         oldWidgetIds.zip(newWidgetIds).forEach { (oldId, newId) ->
+            MediaRuntime.removeWidget(context, oldId)
+            MediaRuntime.removeWidget(context, newId)
             WidgetInstances.restore(base, oldId, newId)
         }
+        MediaRuntime.resync(context)
         super.onRestored(context, oldWidgetIds, newWidgetIds)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { WidgetInstances.directory(WidgetConfig.filesDir(context), it).deleteRecursively() }
+        appWidgetIds.forEach {
+            MediaRuntime.removeWidget(context, it)
+            AgentWorkspace.discard(WidgetInstances.directory(WidgetConfig.filesDir(context), it))
+        }
+        MediaRuntime.resync(context)
         super.onDeleted(context, appWidgetIds)
     }
 
@@ -97,8 +106,10 @@ class AgentWidgetProvider : AppWidgetProvider() {
                 )
                 when (outcome) {
                     is RenderOutcome.Success -> {
-                        writeSuccess(root, outcome.bitmap)
-                        AgentSync.notify(context)
+                        try {
+                            WidgetPublisher.writeSuccess(root, outcome)
+                            AgentSync.notify(context)
+                        } finally { outcome.artworkLease?.close() }
                     }
                     is RenderOutcome.Failure -> {
                         writeFailure(root, outcome.message)
@@ -127,81 +138,13 @@ class AgentWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                refreshMutex.withLock {
-                    val manager = AppWidgetManager.getInstance(context)
-                    val base = WidgetConfig.filesDir(context)
-                    val outcome = WidgetRefresh.each(
-                        ids = ids,
-                        timeoutMillis = 9_000L,
-                        render = { id ->
-                            val root = WidgetInstances.readRoot(base, id)
-                            val (width, height) = widgetSize(context, manager, id)
-                            id to root to WidgetRenderer(context, root).render(
-                                width, height, WidgetConfig.readLayout(root), WidgetConfig.readData(root)
-                            )
-                        },
-                        failure = { id, message ->
-                            id to WidgetInstances.readRoot(base, id) to RenderOutcome.Failure(message)
-                        }
-                    )
-                    outcome.forEach { (idRoot, result) ->
-                        val (id, root) = idRoot
-                        when (result) {
-                            is RenderOutcome.Success -> publish(context, manager, id, root, result.bitmap)
-                            is RenderOutcome.Failure -> writeFailure(root, result.message, manager, id, context)
-                        }
-                    }
-                    AgentSync.notify(context)
-                }
-            } catch (e: Exception) {
-                val base = WidgetConfig.filesDir(context)
-                ids.forEach { id -> writeFailure(WidgetInstances.readRoot(base, id), e.message ?: "Refresh error") }
-                AgentSync.notify(context)
-            } finally {
-                pending.finish()
-            }
+                MediaRuntime.refreshWidgets(context, ids)
+            } finally { pending.finish() }
         }
-    }
-
-    private fun publish(context: Context, manager: AppWidgetManager, id: Int, root: java.io.File, bitmap: Bitmap) {
-        writeSuccess(root, bitmap)
-        val views = RemoteViews(context.packageName, R.layout.widget_image)
-        views.setImageViewBitmap(R.id.image, bitmap)
-        manager.updateAppWidget(id, views)
-    }
-
-    private fun writeSuccess(root: java.io.File, bitmap: Bitmap) {
-        WidgetConfig.lastPng(root).outputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-        WidgetConfig.lastError(root).delete()
     }
 
     private fun writeFailure(root: java.io.File, message: String) {
         WidgetConfig.lastError(root).writeText(message, Charsets.UTF_8)
-    }
-
-    private fun writeFailure(
-        root: java.io.File,
-        message: String,
-        manager: AppWidgetManager,
-        id: Int,
-        context: Context
-    ) {
-        writeFailure(root, message)
-        val views = RemoteViews(context.packageName, R.layout.widget_error)
-        views.setTextViewText(R.id.message, message)
-        manager.updateAppWidget(id, views)
-    }
-
-    private fun widgetSize(context: Context, manager: AppWidgetManager, id: Int): Pair<Int, Int> {
-        val options = manager.getAppWidgetOptions(id)
-        val density = context.resources.displayMetrics.density
-        return WidgetSizing.size(
-            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250),
-            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250),
-            density
-        )
     }
 
     private fun requestedId(intent: Intent): Int? =
@@ -215,7 +158,4 @@ class AgentWidgetProvider : AppWidgetProvider() {
     private fun installedIds(context: Context, manager: AppWidgetManager): IntArray =
         manager.getAppWidgetIds(ComponentName(context, AgentWidgetProvider::class.java))
 
-    companion object {
-        private val refreshMutex = Mutex()
-    }
 }

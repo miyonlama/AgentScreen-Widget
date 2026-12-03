@@ -1,6 +1,7 @@
 package dev.miyonlama.agentwidget
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -17,6 +18,8 @@ object WidgetRefresh {
                 try {
                     withTimeoutOrNull(timeoutMillis) { render(id) }
                         ?: failure(id, "Render timed out")
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     failure(id, e.message ?: "Render error")
                 }

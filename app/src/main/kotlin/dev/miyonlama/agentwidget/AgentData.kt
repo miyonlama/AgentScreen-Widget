@@ -20,6 +20,6 @@ object AgentData {
         } catch (_: Exception) {
             "{}"
         }
-        return "window.agentData = " + json.replace("</", "<\\/") + ";"
+        return "window.agentData = " + json.replace("<", "\\u003c") + ";"
     }
 }

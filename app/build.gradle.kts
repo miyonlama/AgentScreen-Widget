@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+composeCompiler {
+    // shortcut: AGP's built-in Kotlin selects an unpublished mapping artifact; restore when versions align.
+    includeComposeMappingFile.set(false)
+}
+
 android {
     namespace = "dev.miyonlama.agentwidget"
 

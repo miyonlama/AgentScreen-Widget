@@ -4,6 +4,37 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WidgetSizingTest {
+    @Test fun novaInteractiveFrameRemovesItsExtraReportedVerticalPadding() {
+        assertEquals(328 to 356, WidgetSizing.interactiveFrame(328 to 388, "com.teslacoilsw.launcher", 32))
+        assertEquals(360 to 388, WidgetSizing.interactiveFrame(360 to 420, "com.teslacoilsw.launcher", 32))
+    }
+
+    @Test fun otherHostsKeepTheirReportedContentFrame() {
+        assertEquals(328 to 388, WidgetSizing.interactiveFrame(328 to 388, "com.android.launcher3", 32))
+        assertEquals(328 to 388, WidgetSizing.interactiveFrame(328 to 388, null, 32))
+    }
+
+
+    @Test
+    fun portraitFrame_usesPortraitHeightInsteadOfLandscapeMinimum() {
+        assertEquals(328 to 356, WidgetSizing.currentFrame(164, 84, 340, 178, 2f, false))
+    }
+
+    @Test
+    fun landscapeFrame_usesLandscapeWidthAndExistingAspectFloor() {
+        assertEquals(680 to 170, WidgetSizing.currentFrame(164, 84, 340, 178, 2f, true))
+    }
+
+    @Test
+    fun currentFrame_missingMaximums_fallsBackToReportedMinimums() {
+        assertEquals(328 to 168, WidgetSizing.currentFrame(164, 84, null, 0, 2f, false))
+        assertEquals(328 to 168, WidgetSizing.currentFrame(164, 84, 0, null, 2f, true))
+    }
+
+    @Test
+    fun currentFrame_withoutWidget_usesStableCanvas() {
+        assertEquals(720 to 360, WidgetSizing.currentFrame(null, null, null, null, 2f, false))
+    }
 
     @Test
     fun smallReportedFrame_followsSizeWithAspectFloor() {

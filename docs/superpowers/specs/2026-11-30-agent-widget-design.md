@@ -73,7 +73,7 @@ adds device risk and a large codebase. Approach 3 is brittle.
 
 ## Decisions made (builder calls)
 
-- Location: a separate project root at `C:/Users/lamam/agent-widget`, outside
+- Location: a separate project root at `C:/Users/YOUR_USER/agent-widget`, outside
   the Classroom Notes repo. Nothing in Classroom Notes is modified.
 - Build: GitHub Actions workflow at `.github/workflows/agent-widget.yml`.
   JDK 17 + Android SDK 37, `./gradlew :app:assembleDebug`, upload debug APK.

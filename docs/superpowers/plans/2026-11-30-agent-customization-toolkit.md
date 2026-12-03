@@ -145,7 +145,7 @@ Expected: build succeeds and all unit tests pass.
 
 - [ ] **Step 2: Install and verify on the attached device**
 
-Install the debug APK on `192.168.101.8:5555`. Create remote `layout/assets/`, then push a temporary photo and font with recursive `adb push assets/ /sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/assets/`. Render at the installed and resized widget frames, then run `RENDER_TEST` at 720x360.
+Install the debug APK on `DEVICE_SERIAL`. Create remote `layout/assets/`, then push a temporary photo and font with recursive `adb push assets/ /sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/assets/`. Render at the installed and resized widget frames, then run `RENDER_TEST` at 720x360.
 
 - [ ] **Step 3: Inspect renders and request behavior**
 

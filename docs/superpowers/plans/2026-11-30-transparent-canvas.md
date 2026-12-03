@@ -86,7 +86,7 @@ Expected: PASS.
 - [ ] **Step 1: Record the failing alpha probe**
 
 Push a transparent probe page with a red box at 120,60 size 300x140 to layout/widget.html, run RENDER_TEST, pull last-render.png, read pixel (5,5).
-Run: device ADB commands on 192.168.101.8:5555.
+Run: device ADB commands on DEVICE_SERIAL.
 Expected: RED — corner pixel is 255,255,255,255 (alpha 255).
 
 - [ ] **Step 2: Make the shooter canvas transparent**

@@ -15,6 +15,8 @@ import androidx.core.graphics.applyCanvas
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withScale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -48,7 +50,8 @@ interface WebShooter : AutoCloseable {
         maxHeight: Int,
         layoutWidth: Int = width,
         delayStrategy: DelayStrategy = DelayStrategy.None,
-        injectJs: String? = null
+        injectJs: String? = null,
+        captureJs: String? = null
     ): WebShot
 }
 
@@ -70,7 +73,8 @@ internal abstract class AbstractWebShooter(
         maxHeight: Int,
         layoutWidth: Int,
         delayStrategy: DelayStrategy,
-        injectJs: String?
+        injectJs: String?,
+        captureJs: String?
     ): WebShot {
         check(url.isNotBlank()) { "Blank or empty URL" }
         check(width > 0) { "width must be positive: $width" }
@@ -78,7 +82,9 @@ internal abstract class AbstractWebShooter(
         check(layoutWidth > 0) { "layoutWidth must be positive: $layoutWidth" }
 
         return try {
-            shootLocked(url, width, maxHeight, layoutWidth, delayStrategy, injectJs)
+            shootLocked(url, width, maxHeight, layoutWidth, delayStrategy, injectJs, captureJs)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             WebShot.Error(e.message, e)
         }
@@ -92,7 +98,8 @@ internal abstract class AbstractWebShooter(
         maxHeight: Int,
         layoutWidth: Int,
         delayStrategy: DelayStrategy,
-        injectJs: String? = null
+        injectJs: String? = null,
+        captureJs: String? = null
     ): WebShot.Complete =
         mutex.withLock {
             val view = webView
@@ -117,11 +124,23 @@ internal abstract class AbstractWebShooter(
 
             currentCoroutineContext().ensureActive()
 
+            if (captureJs != null) {
+                while (view.evaluateResult("document.readyState === 'complete' && (!document.fonts || document.fonts.status === 'loaded') && Array.from(document.images).every(image => image.complete)") != "true") delay(16)
+                view.awaitVisualStateCallback()
+            }
+            val before = captureJs?.let { view.evaluateResult(it) }
             val bitmap = createBitmap(width, maxHeight, Bitmap.Config.ARGB_8888)
-            bitmap.applyCanvas { withScale(scale, scale) { view.draw(this) } }
+            val after = withContext(Dispatchers.Main) {
+                bitmap.applyCanvas { withScale(scale, scale) { view.draw(this) } }
+                captureJs?.let { view.evaluateResult(it) }
+            }
+            if (captureJs != null && (before == null || before != after)) {
+                bitmap.recycle()
+                throw IllegalArgumentException("Action geometry changed during capture; stop layout animation")
+            }
 
             val overflows = scaledContentHeight > maxHeight
-            return WebShot.Complete(loaded, bitmap, overflows)
+            return WebShot.Complete(loaded, bitmap, overflows, before)
         }
 }
 
@@ -220,5 +239,11 @@ internal suspend fun WebView.contentHeightPx(): Int =
 internal suspend fun WebView.evaluate(js: String): Unit = withContext(Dispatchers.Main) {
     suspendCancellableCoroutine<Unit> { cont ->
         evaluateJavascript(js) { cont.resume(Unit) }
+    }
+}
+
+internal suspend fun WebView.evaluateResult(js: String): String? = withContext(Dispatchers.Main) {
+    suspendCancellableCoroutine { continuation ->
+        evaluateJavascript(js) { result -> if (continuation.isActive) continuation.resume(result) }
     }
 }

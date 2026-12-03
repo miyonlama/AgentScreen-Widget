@@ -1,7 +1,12 @@
-# Agent Widget
+# AgentScreen Widget
 
-An Android home-screen widget that a human edits in the app and an agent controls
-over ADB. Both paths write the same files.
+An open-source Android runtime for independent, agent-authored home-screen
+widgets. Agents create and change HTML, JSON data, and local assets through the public ADB API
+without app source or an APK rebuild. The app also provides an editor.
+
+Start with the [agent authoring guide](docs/agent-api.md) and standalone
+[widgetctl.py](tools/widgetctl.py) CLI/MCP companion. The app owns imports,
+exports, previews, revision checks, and publication.
 
 ## Scope
 
@@ -17,11 +22,15 @@ Built with JDK 17 and Android SDK 37.0:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+The `release` build currently uses the local debug signing configuration for
+development and testing. Official downloadable APKs will need a dedicated private
+release signing key. Never commit signing keys.
+
 Open **Agent Widget** from the launcher. A fresh install is in the stopped state
 and ignores broadcasts; launching it clears that state.
 
 Add Agent Widget from Nova Launcher > Widgets > Agent Widget as often as needed.
-Each addition opens configuration. Choose Clock, Calendar, Spotify demo, or custom
+Each addition opens configuration. Choose Clock, Calendar, Live media, Spotify demo, or custom
 layout, then tap **Add widget**. Canceling leaves existing widgets unchanged.
 
 ## App GUI
@@ -30,7 +39,7 @@ The app lists installed widget IDs above a live preview. Select an ID to scope t
 preview, template, HTML editor, and fields to that widget. Selection persists
 across app restarts.
 
-- **Templates** - Clock, Prayer, Calendar, and Spotify demo. A template stages its
+- **Templates** - Clock, Prayer, Calendar, Live media, and Spotify demo. A template stages its
   HTML and data. Live files change only when you press **Save** or **Add widget**.
 - **Edit** - raw `widget.html` text. **Save** writes the selected instance atomically
   and refreshes it.
@@ -41,6 +50,11 @@ across app restarts.
 also reloads an open editor through a local `STATE_CHANGED` broadcast. GUI edits
 and agent writes are last-write-wins and atomic. Reconfiguring an installed
 widget starts from its current HTML, data, and assets. Canceling leaves them alone.
+
+For live widgets, playback events refresh the preview from the current unsaved
+HTML and Fields draft. They do not reload saved files. Returning from settings
+preserves the draft unless the saved files changed while the editor was paused.
+**Show tap regions** overlays the measured native action bounds in the preview.
 
 ## Templates
 
@@ -118,7 +132,101 @@ Prefer selecting **Spotify demo** during widget configuration. For ADB-only test
 push fixture files into one instance workspace and target `RENDER_TEST`.
 
 
-## Agent API
+### Live media template
+
+**Live media** follows Android's active media session. It displays real title,
+artist, player name, playback state, and bitmap artwork. Previous, Play/Pause,
+Next, and artwork-to-player taps work when the selected session supports them.
+All live instances follow the same selected player but retain separate authored
+files, rendering, artwork caches, and action authority. Static templates stay static.
+
+1. Add or configure a disposable widget and load **Live media**. Save or add it.
+2. Open **Media access and recovery**, read the notification-access explanation,
+   then open Android settings. The user must grant **Agent Widget** access there.
+   This is broader notification access; the feature uses current media sessions,
+   not notification text. Declining leaves static widgets usable.
+3. Start audio in a session-capable player. Playback and metadata events update
+   the widget automatically. A paused eligible session retains its metadata.
+4. If controls do not fit, enlarge the widget. The compact preset shows a resize
+   hint and keeps only a sufficiently large, supported open-player target.
+
+Opt in from authored data with exactly:
+
+```json
+{"agent.media.enabled":"true"}
+```
+
+The JSON boolean `true`, other capitalization, and absent flags do not enable it.
+Runtime values are strings injected into `window.agentData` for rendering only:
+
+| Keys | Values |
+| --- | --- |
+| `media.status` | `playing`, `paused`, `connecting`, `permission_required`, `empty`, `unavailable` |
+| `media.title`, `media.artist` | Metadata text; empty when unavailable |
+| `media.app`, `media.package` | Player label and package |
+| `media.artwork` | Managed local artwork URL, or an empty string |
+| `media.canPlay`, `media.canPause`, `media.canPrevious`, `media.canNext`, `media.canOpen` | `"true"` or `"false"` |
+
+These runtime fields override corresponding stored fields only in the render
+map. They never rewrite `data.json`. Use `textContent` for metadata. Player
+selection prefers the first playing session, then buffering/connecting, then the
+previously selected paused session, then another paused session in Android's order.
+Stopped sessions are not retained. Player pinning is not included.
+
+Mark HTML-native action rectangles with `data-agent-action` and `aria-label`:
+
+```html
+<button data-agent-action="media.pause" aria-label="Pause">Pause</button>
+```
+
+Allowed actions are `media.previous`, `media.play`, `media.pause`, `media.next`,
+`media.open`, and `media.setup`. Use `disabled` for unavailable actions. At most
+eight visible rectangles are accepted, each at least 48 dp, fully visible,
+axis-aligned, and nonoverlapping. Keep action elements rectangular; draw rounded
+fills on a pointer-inert pseudo-element. Unsupported/clipped/ambiguous geometry
+produces an error rather than a misplaced native target. Preview outlines use
+the same measured bounds. JavaScript click handlers are not native actions.
+
+Artwork comes only from session bitmap metadata, using ART, ALBUM_ART, then
+DISPLAY_ICON. URI-only artwork uses the local placeholder. The renderer serves
+managed PNGs through its synthetic local `/runtime/media/` route; this does not
+enable HTTP downloads, `file:`, `content:`, or arbitrary private-file reads.
+Generated artwork and transport authority stay outside authored assets.
+
+Transport PendingIntents are immutable and scoped to the widget, published
+revision, region, process epoch, and selected session. Old targets are rejected
+after refresh or session/process changes; they cannot control a replacement
+player. `media.open` uses the session's own activity PendingIntent.
+
+If access is revoked, transport disappears and setup is shown. Regrant access
+in Android settings, return to Agent Widget, and start or resume the player.
+For **Reconnecting** or **Unavailable**, inspect access and open the app to
+resynchronize. After a force-stop, launch the app before expecting broadcasts
+or callbacks. XOS may delay process/listener recovery; uninterrupted background
+delivery is not guaranteed. No permanent foreground service is used.
+
+`last-interactions.json` accompanies each render with frame dimensions, action
+bounds, and a revision. It excludes session identity and executable intents.
+`RENDER_TEST` remains a fixed 720x360 diagnostic; it does not replace home views
+or activate transport authority. A diagnostic can overwrite diagnostic output
+without becoming the active home-screen revision. Run `REFRESH` for a fresh
+home publication.
+
+Use a disposable instance for QA. Export Nova through its backup UI and copy
+readable widget files first. Some device-created external directories are
+owner-only: preserve them in place and use the normal editor/configuration
+workflow; never change filesystem permissions to make an ADB example work.
+
+See [device verification and recovery](docs/research/2026-12-01-live-media-verification.md)
+for measured results, platform limits, and local evidence. Seeking, continuous
+progress, volume, queues, and other data providers remain outside this release.
+
+## Legacy broadcasts and direct files
+
+The [public agent API](docs/agent-api.md) is the supported authoring interface.
+The original commands below remain available for authorized ADB use. Direct
+filesystem pushes are non-transactional and may fail on owner-only directories;
+use the companion for complete-bundle changes.
 
 Legacy layout dir: `/sdcard/Android/data/dev.miyonlama.agentwidget/files/layout/`
 
@@ -171,8 +279,8 @@ Data and layout persist across reboot. A boot receiver triggers a refresh.
 ## Caveats
 
 - Infinix XOS battery optimization can delay widget updates. Whitelist the app.
-- The exported receiver accepts commands from any local app. Do not use on a
-  device with untrusted apps.
+- The legacy receiver requires platform DUMP permission. The public agent
+  provider additionally verifies the actual Android shell UID.
 - A uniform (visually blank) PNG is rejected; the last good PNG is kept.
   HTML itself is not validated or rewritten.
 - WebKit renders HTML to a bitmap; animations and network calls are not
@@ -184,3 +292,10 @@ data, and assets copy to `files/widgets/<appWidgetId>/layout/`. New configured
 widgets always use separate workspaces. Each instance also stores its own
 `last-render.png` and `last-error.txt`. A failure or timeout in one instance does
 not replace others.
+
+## License
+
+Project code is available under the [MIT License](LICENSE). Existing third-party
+code retains its notices in [LICENSES.md](LICENSES.md) and
+[app/LICENSE-upstream.txt](app/LICENSE-upstream.txt). Bundled fonts and photographs
+retain their own licenses and attribution notices alongside the assets.

@@ -10,14 +10,22 @@ import dev.gonodono.webwidgets.shooter.DelayStrategy
 import dev.gonodono.webwidgets.shooter.WebShot
 import dev.gonodono.webwidgets.shooter.createWebShooter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 import java.io.ByteArrayInputStream
 import java.io.File
 
 sealed class RenderOutcome {
-    data class Success(val bitmap: Bitmap) : RenderOutcome()
+    data class Success(
+        val bitmap: Bitmap,
+        val interaction: RenderedInteraction? = null,
+        val artworkLease: ArtworkLease? = null,
+    ) : RenderOutcome()
     data class Failure(val message: String) : RenderOutcome()
     private fun isBlank(bitmap: Bitmap): Boolean {
         if (bitmap.width == 0 || bitmap.height == 0) return true
@@ -34,38 +42,62 @@ sealed class RenderOutcome {
 
 class WidgetRenderer(
     private val context: Context,
-    workspace: File = WidgetConfig.filesDir(context)
+    workspace: File = WidgetConfig.filesDir(context),
+    managedMediaDir: File? = null,
 ) {
 
-    private val assetResolver = WidgetAssetResolver(WidgetConfig.assetsDir(workspace))
+    private val mediaDirectory = managedMediaDir ?: File(context.cacheDir, "media-preview/" + workspace.canonicalPath.hashCode())
+    private val assetResolver = WidgetAssetResolver(WidgetConfig.assetsDir(workspace), mediaDirectory)
 
     suspend fun render(
         width: Int,
         height: Int,
         html: String,
-        dataJson: String
-    ): RenderOutcome = try {
-        createWebShooter(context, requestHandler = ::interceptRequest).use { shooter ->
-            val shot = shooter.shoot(
-                url = HtmlDataUrl.encode(withData(html, dataJson)),
-                width = width,
-                maxHeight = height,
-                layoutWidth = width,
-                delayStrategy = DelayStrategy.Time(150.milliseconds),
-                injectJs = null
-            )
-            when (shot) {
-                is WebShot.Complete ->
-                    if (isBlank(shot.bitmap)) {
-                        RenderOutcome.Failure("Blank render")
-                    } else {
-                        RenderOutcome.Success(capped(context, shot.bitmap))
+        dataJson: String,
+        mediaFrame: MediaFrame? = null,
+    ): RenderOutcome {
+        var lease: ArtworkLease? = null
+        var transferred = false
+        try {
+            val frame = if (MediaFields.enabled(dataJson)) mediaFrame ?: MediaRuntime.current(context) else null
+            lease = frame?.artwork?.takeIf { it.key == frame.snapshot.artworkKey }?.let { MediaArtworkStore.acquire(mediaDirectory, it) }
+            val acquired = lease
+            if (acquired != null) currentCoroutineContext()[Job]?.invokeOnCompletion { cause -> if (cause != null) acquired.close() }
+            val effectiveData = frame?.let { MediaFields.effective(dataJson, it.snapshot, lease?.url ?: "") } ?: dataJson
+            val capture = frame?.let { context.assets.open("action-capture.js").bufferedReader().use { it.readText() } }
+            val result = withTimeoutOrNull(9_000) {
+                withContext(Dispatchers.Main) {
+                    createWebShooter(context, requestHandler = ::interceptRequest).use { shooter ->
+                        when (val shot = shooter.shoot(
+                            url = HtmlDataUrl.encode(withData(html, effectiveData)),
+                            width = width, maxHeight = height, layoutWidth = width,
+                            delayStrategy = DelayStrategy.Time(150.milliseconds), captureJs = capture,
+                        )) {
+                            is WebShot.Complete -> if (isBlank(shot.bitmap)) {
+                                RenderOutcome.Failure("Blank render")
+                            } else {
+                                val bitmap = capped(context, shot.bitmap)
+                                val interaction = frame?.let {
+                                    val manifest = ActionGeometry.parse(requireNotNull(shot.captureJson) { "Missing action capture" })
+                                    RenderedInteraction(ActionGeometry.map(manifest, width, height, bitmap.width, bitmap.height,
+                                        context.resources.displayMetrics.density), it.snapshot.epoch, it.snapshot.sessionId)
+                                }
+                                RenderOutcome.Success(bitmap, interaction, lease)
+                            }
+                            is WebShot.Error -> RenderOutcome.Failure(shot.message ?: "Render error")
+                        }
                     }
-                is WebShot.Error -> RenderOutcome.Failure(shot.message ?: "Render error")
-            }
+                }
+            } ?: RenderOutcome.Failure("Render timed out")
+            transferred = result is RenderOutcome.Success
+            return result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return RenderOutcome.Failure(e.message ?: "Render error")
+        } finally {
+            if (!transferred) lease?.close()
         }
-    } catch (e: Exception) {
-        RenderOutcome.Failure(e.message ?: "Render error")
     }
 
     private fun capped(context: Context, bitmap: Bitmap): Bitmap {

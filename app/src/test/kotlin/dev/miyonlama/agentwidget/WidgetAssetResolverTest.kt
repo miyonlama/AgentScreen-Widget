@@ -14,6 +14,39 @@ class WidgetAssetResolverTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
+@Test fun managedArtworkIsStrictAndInstanceScoped() {
+        val media = File(tempFolder.root, "media").apply { mkdirs() }
+        val filename = "a".repeat(64) + ".png"
+        val file = File(media, filename).apply { writeBytes(byteArrayOf(1)) }
+        val resolver = WidgetAssetResolver(assetsDir(), managedMediaDir = media)
+        val url = "https://agentwidget.local/runtime/media/" + filename
+        assertEquals(file.canonicalFile, resolver.resolve(url)?.file)
+        assertEquals("image/png", resolver.resolve(url)?.mimeType)
+        assertFalse(resolver.isBlocked(url))
+        assertNull(WidgetAssetResolver(assetsDir()).resolve(url))
+        assertNull(WidgetAssetResolver(assetsDir(), File(tempFolder.root, "other")).resolve(url))
+        listOf("../secret.png", "%2e%2e/secret.png", "%2f" + filename, "a".repeat(64) + ".jpg",
+            "A".repeat(64) + ".png", filename + "/more", filename + "?download=1").forEach {
+            assertNull(it, resolver.resolve("https://agentwidget.local/runtime/media/" + it))
+        }
+        assertTrue(resolver.isBlocked("content://media/artwork"))
+        assertTrue(resolver.isBlocked("https://example.com/cover.png"))
+        File(assetsDir(), "photo.png").writeText("unchanged")
+        assertEquals("unchanged", resolver.resolve("https://agentwidget.local/assets/photo.png")?.file?.readText())
+    }
+
+    @Test fun managedSymlinkCannotEscapeInstanceWhereLinksAreSupported() {
+        val media = File(tempFolder.root, "media").apply { mkdirs() }
+        val outside = File(tempFolder.root, "outside.png").apply { writeText("private") }
+        val link = File(media, "b".repeat(64) + ".png")
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), outside.toPath())
+        } catch (e: Exception) {
+            org.junit.Assume.assumeNoException("Host cannot create symbolic links", e)
+        }
+        assertNull(WidgetAssetResolver(assetsDir(), media).resolve("https://agentwidget.local/runtime/media/" + link.name))
+    }
+
     private fun assetsDir(): File = File(tempFolder.root, "layout/assets").apply { mkdirs() }
 
     private fun resolver(): WidgetAssetResolver = WidgetAssetResolver(assetsDir())

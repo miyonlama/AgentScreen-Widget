@@ -27,7 +27,7 @@ HTML rendering on the connected Android widget.
 - Preserve the current app implementation and user edits. Add a QA fixture;
   do not add a new in-app editor mode.
 - Keep the template as plain HTML/CSS and data as a flat string map.
-- Device: `192.168.101.8:5555`. Validate `RENDER_TEST` at 720×360 and
+- Device: `DEVICE_SERIAL`. Validate `RENDER_TEST` at 720×360 and
   the existing home widget when available. Restore device state after capture.
 
 ## Approaches

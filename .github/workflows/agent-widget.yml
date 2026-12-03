@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "app/**"
+      - "tools/**"
+      - "templates/**"
+      - "themes/gothic/**"
       - "gradle/**"
       - "settings.gradle.kts"
       - "build.gradle.kts"
@@ -20,11 +23,32 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Build and test
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest
+        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Companion and template checks
+        run: |
+          python -B -m unittest discover -s tools -p test_widgetctl.py -v
+          python -B -m unittest discover -s themes/gothic -p test_nova.py -v
+          node --test templates/spotify/widget.test.mjs templates/media/widget.test.mjs themes/gothic/theme.test.mjs app/src/test/resources/media/action-capture.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: agent-widget-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-widget-authoring
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            tools/widgetctl.py
+            tools/acceptance/**
+            docs/agent-api.md

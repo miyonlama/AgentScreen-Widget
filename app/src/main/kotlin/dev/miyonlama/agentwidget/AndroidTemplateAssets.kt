@@ -2,14 +2,11 @@ package dev.miyonlama.agentwidget
 
 import android.content.Context
 import java.io.File
-import java.util.Locale
 
 class AndroidTemplateAssets(private val context: Context) : TemplateAssets {
 
     override fun names(): List<String> =
-        context.assets.list("templates")?.map {
-            if (it == "spotify") "Spotify demo" else it.replaceFirstChar { c -> c.uppercase() }
-        }?.sorted() ?: emptyList()
+        context.assets.list("templates")?.map(TemplateNames::label)?.sorted() ?: emptyList()
 
     override fun read(name: String): String =
         context.assets.open(path(name) + "/widget.html").bufferedReader().use { it.readText() }
@@ -35,14 +32,14 @@ class AndroidTemplateAssets(private val context: Context) : TemplateAssets {
     }
 
     fun previewAssets(name: String): File {
-        val destination = File(context.cacheDir, "template-preview/" + path(name).substringAfterLast('/') + "/assets")
+        val destination = File(context.cacheDir, "template-preview/" + path(name).substringAfterLast('/') + "/layout/assets")
         copyAssets(name, destination)
         return destination
     }
 
     private fun path(name: String): String {
         require(name in names()) { "Unknown template" }
-        val directory = if (name == "Spotify demo") "spotify" else name.lowercase(Locale.ROOT)
+        val directory = TemplateNames.directory(name)
         return "templates/$directory"
     }
 }

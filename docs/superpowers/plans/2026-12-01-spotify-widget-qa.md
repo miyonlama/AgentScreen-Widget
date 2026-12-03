@@ -17,7 +17,7 @@
 - No Spotify login, API, audio playback, or working buttons. Renderer produces a static bitmap, so playback controls are illustrative only.
 - Do not use Spotify's logo, official cover art, or misleading artist identity.
 - Keep the template as plain HTML/CSS and data as a flat string map.
-- Device: `192.168.101.8:5555`. Validate `RENDER_TEST` at 720×360 and the existing home widget when available. Restore device state after capture.
+- Device: `DEVICE_SERIAL`. Validate `RENDER_TEST` at 720×360 and the existing home widget when available. Restore device state after capture.
 - Preserve all unrelated user files, assets, widget data, and renders on the device.
 
 ## Review Focus
@@ -73,7 +73,7 @@ Expected: metadata, defaults, unsafe-text, progress-boundary, flat-data, and loc
 ### Task 2: Verify rendering and restore device state
 
 **Files:**
-- No source changes; temporary QA captures go under `C:/Users/lamam/AppData/Local/Temp/opencode/spotify-widget-qa/`.
+- No source changes; temporary QA captures go under `C:/Users/YOUR_USER/AppData/Local/Temp/opencode/spotify-widget-qa/`.
 
 **Interfaces:**
 - Consumes: Task 1 fixture and existing ADB broadcast actions.
@@ -81,16 +81,16 @@ Expected: metadata, defaults, unsafe-text, progress-boundary, flat-data, and loc
 
 - [x] **Step 1: Run unit tests and build the debug APK**
 
-Set `JAVA_HOME` to `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot`; set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to `C:\Users\lamam\AppData\Local\Android\Sdk`. Run: `./gradlew.bat :app:testDebugUnitTest :app:assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=1"`
+Set `JAVA_HOME` to `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot`; set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to `C:\Users\YOUR_USER\AppData\Local\Android\Sdk`. Run: `./gradlew.bat :app:testDebugUnitTest :app:assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx1024m -Dfile.encoding=UTF-8" "-Dorg.gradle.workers.max=1"`
 Expected: all unit tests pass and `app/build/outputs/apk/debug/app-debug.apk` exists.
 
 - [x] **Step 2: Back up exact device files before installation**
 
-Use `adb -s 192.168.101.8:5555`. Record whether each of `layout/widget.html`, `layout/data.json`, `last-render.png`, and `last-error.txt` exists under `/sdcard/Android/data/dev.miyonlama.agentwidget/files/`; pull each existing file into the temporary QA folder. Confirm unique QA asset filenames do not already exist before pushing.
+Use `adb -s DEVICE_SERIAL`. Record whether each of `layout/widget.html`, `layout/data.json`, `last-render.png`, and `last-error.txt` exists under `/sdcard/Android/data/dev.miyonlama.agentwidget/files/`; pull each existing file into the temporary QA folder. Confirm unique QA asset filenames do not already exist before pushing.
 
 - [ ] **Step 3: Install and render the populated fixture**
 
-Install with `adb -s 192.168.101.8:5555 install -r app/build/outputs/apk/debug/app-debug.apk`. Push fixture HTML, JSON, cover, and font to the app's `layout/` paths, using remote filenames `qa-spotify-cover.png` and `qa-spotify-font.ttf`. Send `adb -s 192.168.101.8:5555 shell am broadcast -a dev.miyonlama.agentwidget.REFRESH -p dev.miyonlama.agentwidget`, then the same command with `RENDER_TEST`. Pull `last-render.png` as `spotify-720x360.png`. Confirm `last-error.txt` is absent or empty. Inspect cover art, type, long text, controls, gradients, shadows, outline, and transparent corners.
+Install with `adb -s DEVICE_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk`. Push fixture HTML, JSON, cover, and font to the app's `layout/` paths, using remote filenames `qa-spotify-cover.png` and `qa-spotify-font.ttf`. Send `adb -s DEVICE_SERIAL shell am broadcast -a dev.miyonlama.agentwidget.REFRESH -p dev.miyonlama.agentwidget`, then the same command with `RENDER_TEST`. Pull `last-render.png` as `spotify-720x360.png`. Confirm `last-error.txt` is absent or empty. Inspect cover art, type, long text, controls, gradients, shadows, outline, and transparent corners.
 
 - [ ] **Step 4: Verify missing-data defaults and the home frame**
 

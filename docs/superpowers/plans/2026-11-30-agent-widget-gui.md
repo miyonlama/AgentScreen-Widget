@@ -143,7 +143,7 @@ git add app/src gradle; git commit -m "feat: add Compose editor with live previe
 
 - [ ] **Step 1: Install and open the GUI**
 
-Run: adb -s 192.168.101.8:5555 install -r app/build/outputs/apk/debug/app-debug.apk then adb -s 192.168.101.8:5555 shell am start -n dev.miyonlama.agentwidget/.GuiActivity.
+Run: adb -s DEVICE_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk then adb -s DEVICE_SERIAL shell am start -n dev.miyonlama.agentwidget/.GuiActivity.
 Expected: install succeeds and the editor opens with three tabs and a preview.
 
 - [ ] **Step 2: Verify human edit**

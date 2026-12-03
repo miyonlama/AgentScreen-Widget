@@ -1,6 +1,12 @@
 *.iml
 .gradle
 /local.properties
+/.superpowers/
+hs_err_pid*.log
+replay_pid*.log
+*.jks
+*.keystore
+keystore.properties
 /.idea
 .DS_Store
 /build

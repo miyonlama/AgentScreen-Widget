@@ -9,8 +9,11 @@ object WidgetInstances {
         return File(base, "widgets/$id")
     }
 
-    fun readRoot(base: File, id: Int?): File =
-        id?.let { directory(base, it) }?.takeIf { WidgetConfig.layoutDir(it).isDirectory } ?: base
+    fun readRoot(base: File, id: Int?): File {
+        val root = id?.let { directory(base, it) } ?: return base
+        AgentWorkspace.recover(root)
+        return root.takeIf { WidgetConfig.layoutDir(it).isDirectory } ?: base
+    }
 
     @Synchronized
     fun seed(base: File, id: Int, staging: File) {
@@ -32,6 +35,7 @@ object WidgetInstances {
     @Synchronized
     fun ensure(base: File, id: Int): File {
         val root = directory(base, id)
+        AgentWorkspace.recover(root)
         if (WidgetConfig.layoutDir(root).isDirectory) return root
         check(root.parentFile!!.isDirectory || root.parentFile!!.mkdirs()) { "Cannot create widget directory" }
         val staging = Files.createTempDirectory(root.parentFile!!.toPath(), ".$id-").toFile()

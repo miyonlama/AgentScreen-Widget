@@ -68,8 +68,8 @@
 **Files:**
 - Modify: `.superpowers/sdd/2026-12-01-spotify-widget-qa/qa-device.ps1`
 - Modify: `.superpowers/sdd/2026-12-01-spotify-widget-qa/check_capture.py`
-- Captures: `C:/Users/lamam/AppData/Local/Temp/opencode/spotify-widget-qa/run-mx3mite5/captures/`
-- Device: `192.168.101.8:5555`
+- Captures: `C:/Users/YOUR_USER/AppData/Local/Temp/opencode/spotify-widget-qa/run-mx3mite5/captures/`
+- Device: `DEVICE_SERIAL`
 
 **Interfaces:**
 - Consumes: passing fixture and existing QA backups.
