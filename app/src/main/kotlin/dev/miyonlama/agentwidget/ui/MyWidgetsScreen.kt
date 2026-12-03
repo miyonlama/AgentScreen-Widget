@@ -112,7 +112,7 @@ private fun WidgetCard(
                 when {
                     bitmap != null -> Image(
                         bitmap = bitmap,
-                        contentDescription = "\${item.label} preview",
+                        contentDescription = "${item.label} preview",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -127,7 +127,7 @@ private fun WidgetCard(
             }
             Text(item.label, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "ID \${item.id}",
+                text = "ID ${item.id}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -41,10 +41,10 @@ fun OverlayHost(
             onDismissRequest = onDismiss,
             title = { Text("Optional media access") },
             text = {
-                Text("Android notification access powers the live media layout. You can continue without it and add a static layout instead.")
+                Text("Android notification access powers the live media layout. Without it, this layout shows that access is required. You can also return and choose a static layout.")
             },
             confirmButton = { Button(onClick = onOpenSettings) { Text("Set up media") } },
-            dismissButton = { TextButton(onClick = onAdd) { Text("Continue without media") } },
+            dismissButton = { TextButton(onClick = onAdd) { Text("Continue without access") } },
         )
 
         FlowOverlay.MediaAccess -> AlertDialog(

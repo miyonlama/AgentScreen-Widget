@@ -6,6 +6,15 @@ enum class FlowOverlay { None, Launcher, MediaLauncher, MediaAccess, Conflict, D
 
 object FlowDecisions {
 
+    fun mayFinishPin(configuringId: Int?, activeSession: String?, activeRevision: String?,
+        submittedSession: String?, submittedRevision: String?): Boolean = configuringId == null &&
+        (activeSession == null || activeSession == submittedSession && activeRevision == submittedRevision)
+
+    fun saveConflictRequiresReload(expectedRevision: String, savedRevision: String?): Boolean =
+        savedRevision != expectedRevision
+
+    fun interceptBack(editorOpen: Boolean, busy: Boolean): Boolean = editorOpen || busy
+
     fun overlayFor(entry: EntryMode): FlowOverlay = when (entry) {
         EntryMode.MediaSetup -> FlowOverlay.MediaAccess
         EntryMode.Normal, EntryMode.LauncherConfig, EntryMode.AgentPin -> FlowOverlay.None

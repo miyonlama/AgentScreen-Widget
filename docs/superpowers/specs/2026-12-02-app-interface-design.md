@@ -1,6 +1,6 @@
 # AgentScreen Widget app interface: Everyday library
 
-Status: builder-reviewed design, awaiting user approval. The user selected visual direction B; native implementation has not started.
+Status: Figma design reviewed and approved by the user on 2026-12-03. The user selected visual direction B and authorized native inline implementation. The repaired debug app is installed on the Infinix; the native verification report records checked flows and remaining limits: `docs/superpowers/plans/2026-12-03-app-interface-verification.md`.
 
 Builder check: an independent read-only Android engineering review of this specification and the existing editor, storage, media, and pinning integration reported "nothing important left". No unresolved planning questions remain from that review.
 
@@ -24,7 +24,13 @@ Develop B as an editable Figma design first. The browser study establishes the d
 
 ## Figma design and review
 
-The next deliverable is a Figma design covering Browse, widget details and simple editing, My widgets, Settings, and the first-add onboarding flow. Include the relevant empty, loading, error, permission, and launcher-handoff states, plus reusable components and a clickable prototype. Keep advanced editing discoverable. Present the Figma file for the user to review and refine before moving to the native implementation plan.
+The Figma design covers Browse, widget details and simple editing, My widgets, Settings, and the first-add onboarding flow. It includes empty, pending, error, permission, and launcher-handoff states, reusable components, and a clickable prototype. Advanced editing remains discoverable. The user must review and approve the Figma design before the native implementation plan.
+
+Review file: [AgentScreen — Everyday Library](https://www.figma.com/design/HZw6m9TYZumI9M8NN9y2W5/AgentScreen-%E2%80%94-Everyday-Library?node-id=1-76). Imported and checked on 2026-12-02: 36 phone screens across light and dark appearances, one expanded-window composition, 15 native editable components, and 209 valid prototype links across eight flow entry points.
+
+Present-mode checks covered first-add, simple-edit navigation, the optional-media grant and skip branches, detail scrolling, advanced editing, and dark navigation.
+
+Motion was added on 2026-12-03 as a Figma-only review layer: Smart Animate carries the widget preview from gallery into details and between filters, slide-in/out shows bottom sheets, Push shows drill-down and Back, bottom-navigation tab changes are instant, and remaining transitions dissolve. All 209 links were verified; durations stay at or below 0.32s. Figma Present cannot read Android's reduced-motion setting, so that behavior belongs to the native implementation contract, not this prototype. Launcher placement and Android permission screens are illustrative. Text fields use fixed prototype samples; the editable Figma layers are the design deliverable. No native source or device state changed. Private import receipts and visual evidence remain under `.superpowers/brainstorm/368-1796223340/figma/`.
 
 ## Product boundaries
 
@@ -143,4 +149,4 @@ The signature interaction is preview continuity: the chosen layout remains the a
 
 The builder may decide small file/component boundaries, coroutine ownership, bounded cache details, native type-role mapping, and paired dark tokens consistent with B. Keep existing dependencies and screen state as simple as the flow permits.
 
-The user approved B and template-first activation, and explicitly requires Figma before app changes. This specification guides the Figma design; approval of this document alone does not approve native implementation. Create and review the detailed Figma design next. Proceed to a native implementation plan only after the user approves the Figma design. No production code or device installation has started.
+The user approved B and template-first activation, required Figma before app changes, then approved the Figma design and selected native inline implementation. That approval boundary has been satisfied. Native code and a debug installation now exist; the verification report distinguishes observed checks from remaining native scenarios and release-build limits. Production publication and changes to existing widget content remain outside this interface task.

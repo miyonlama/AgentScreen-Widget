@@ -10,12 +10,12 @@ object FriendlyFields {
         )
         "calendar" -> listOf(
             FriendlyField("month", "Month", "Month label shown by the sample."),
-            FriendlyField("progress", "Progress", "Month progress value."),
-            FriendlyField("dots", "Dots", "Dot count in the month row."),
+            FriendlyField("pct", "Progress", "Month progress value."),
+            FriendlyField("days", "Dots", "Dot count in the month row."),
         )
         "prayer" -> listOf(
-            FriendlyField("fajr", "Fajr", "Fajr schedule text."),
-            FriendlyField("dhuhr", "Dhuhr", "Dhuhr schedule text."),
+            FriendlyField("Fajr", "Fajr", "Fajr schedule text."),
+            FriendlyField("Dhuhr", "Dhuhr", "Dhuhr schedule text."),
         )
         "spotify" -> listOf(
             FriendlyField("title", "Title", "Demo track title."),

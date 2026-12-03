@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import dev.miyonlama.agentwidget.Draft
 import dev.miyonlama.agentwidget.FriendlyFields
+import dev.miyonlama.agentwidget.MediaFrame
+import dev.miyonlama.agentwidget.MediaSourcePanel
 import dev.miyonlama.agentwidget.TemplateNames
 import org.json.JSONObject
 
@@ -45,7 +47,11 @@ fun WidgetDetailScreen(
     onSave: () -> Unit,
     onAdvanced: () -> Unit,
     onBack: () -> Unit,
+    onChangeLayout: () -> Unit = {},
     busy: Boolean = false,
+    previewRatio: Float = 2f,
+    mediaFrame: MediaFrame? = null,
+    onMediaSetup: () -> Unit = {},
 ) {
     val data = remember(draft.dataJson) {
         runCatching { JSONObject(draft.dataJson) }.getOrDefault(JSONObject())
@@ -70,10 +76,14 @@ fun WidgetDetailScreen(
             TextButton(onClick = onAdvanced, enabled = !busy) { Text("Advanced tools") }
         }
 
+        if (!draft.isNew) {
+            TextButton(onClick = onChangeLayout, enabled = !busy) { Text("Change layout") }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2f)
+                .aspectRatio(previewRatio)
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
@@ -81,7 +91,7 @@ fun WidgetDetailScreen(
             when {
                 preview != null -> Image(
                     bitmap = preview,
-                    contentDescription = "\${draft.name} preview",
+                    contentDescription = "${draft.name} preview",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -104,6 +114,8 @@ fun WidgetDetailScreen(
                 )
             }
         }
+
+        mediaFrame?.let { MediaSourcePanel(it, onSetup = onMediaSetup) }
 
         OutlinedTextField(
             value = draft.name,

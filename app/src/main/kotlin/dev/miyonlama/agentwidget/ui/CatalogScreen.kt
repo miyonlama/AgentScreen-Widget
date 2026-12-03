@@ -124,7 +124,7 @@ private fun CatalogCard(
                 when {
                     bitmap != null -> Image(
                         bitmap = bitmap,
-                        contentDescription = "\${entry.label} preview",
+                        contentDescription = "${entry.label} preview",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
